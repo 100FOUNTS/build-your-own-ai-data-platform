@@ -30,5 +30,17 @@
       "Bash(docker volume rm*)",
       "Bash(rm -rf data*)"
     ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/platform/tools/token_hook.py\""
+          }
+        ]
+      }
+    ]
   }
 }

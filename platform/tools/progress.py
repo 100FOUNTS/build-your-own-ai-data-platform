@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 
+import learning
 from modes import get_mode
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,29 +47,46 @@ def up(port: int) -> bool:
         return False
 
 
+def module_status(module: dict, mode: str) -> str:
+    if learning.mastered(module, mode):
+        return "🎓"
+    return "✅" if learning.passed(module) else "⬜"
+
+
+def token_label(module: dict) -> str:
+    total = sum(learning.token_counts(module).values())
+    if not total:
+        return ""
+    count = f"{total / 1000:.1f}".removesuffix(".0") + "k" if total >= 1000 else str(total)
+    return f" {count} tok"
+
+
 def main() -> None:
     run_slow = "--all" in sys.argv
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
     print("\nYour progress (missing services are listed; slow modules are skipped unless you pass --all)\n")
-    first = None
+    modules = learning.load().get("modules", {})
     for n, name, file, needs, slow in MODULES:
         if not (ROOT / "checks" / file).exists():
             continue
         mode = get_mode(n)
+        module = modules.get(str(n), {})
+        row = f"Module {n:>2}  {name:<22} [{mode}]{token_label(module)}"
+        saved = f" {module_status(module, mode)}" if learning.passed(module) else ""
         missing = [s for s in needs if not up(PORTS[s])]
         if missing:
-            print(f"  ⏸   Module {n:>2}  {name:<22} [{mode}] needs: {', '.join(missing)}")
+            print(f"  ⏸   {row}{saved} needs: {', '.join(missing)}")
             continue
         if slow and not run_slow:
-            print(f"  ⏱   Module {n:>2}  {name:<22} [{mode}] slow: run it with `make check-{n}`")
+            print(f"  ⏱   {row}{saved} slow: run it with `make check-{n}`")
             continue
         t0 = time.time()
         r = subprocess.run([sys.executable, "-m", "pytest", f"checks/{file}", "-q", "-p", "no:warnings", "--tb=no"], cwd=ROOT, env=env, capture_output=True, text=True, check=False)
-        ok = r.returncode == 0
-        if not ok and first is None:
-            first = n
-        print(f"  {'✅' if ok else '⬜'}  Module {n:>2}  {name:<22} [{mode}] ({time.time() - t0:4.0f} s)")
-    print(f"\nNext to do: module {first} → guide/{first:02d}_*.md  and  make check-{first}\n" if first is not None else "\nNo pending modules among the ones that ran.\n")
+        result = "pass" if r.returncode == 0 else "fail"
+        learning.record_check(n, result)
+        module = {**module, "check": {"result": result}}
+        print(f"  {module_status(module, mode)}  {row} ({time.time() - t0:4.0f} s)")
+    print(f"\n{learning.next()}\n")
 
 
 if __name__ == "__main__":

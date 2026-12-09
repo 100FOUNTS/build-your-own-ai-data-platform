@@ -11,4 +11,4 @@ The learner's input is: `$ARGUMENTS`
   - **solo**: you build it alone; Claude stays quiet unless asked (`/hint N` gives the smallest nudge); done = check green + 2–3 questions answered in your own words.
   - **guided**: you build it with Claude as a mentor: analogies, questions, graduated hints, review; Claude does not write the solution.
   - **walkthrough**: Claude builds it live in small pieces and explains each one; you choose at the real decisions, write your own notes, then do the guide's **Your turn** alone; done = check green + questions + Your turn.
-- Do not start the module. If they want to, they run `/module N`.
+- Do not start the module. If they want to, they run `/module N`; `make next` shows one suggested next step. Switching the mode never resets progress: `learning.json` and `make progress` keep their history, and the mode is only a choice of how you work together.
