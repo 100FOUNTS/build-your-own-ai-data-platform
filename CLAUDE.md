@@ -13,7 +13,8 @@ The learner changes it at any time with `/mode N <mode>` or `make mode N=5 MODE=
 ## Memory between sessions (`learning.json`)
 Progress lives in `learning.json` at the repo root (written by `platform/tools/learning.py`; the learner can read, edit or delete it). Use it to resume, never to restrict: it only informs.
 - **Starting or resuming a module** (`/module N`): run `uv run python platform/tools/learning.py start N`, then read `make status N=N` (last check, hint level, notes, questions, your turn) and pick up from what is missing instead of starting over.
-- **Hints** (`/hint N`): continue the ladder from the stored `hint_level` and run `uv run python platform/tools/learning.py hint N` after giving one.
+- **Resuming** ("where was I?"): read `make status N=N` / `make next` first; don't run checks unless the learner asks.
+- **Hints** (`/hint N`): continue the ladder from the stored `hint_level` and run exactly `uv run python platform/tools/learning.py hint N` after giving one (no other arguments).
 - **Done**: ✅ means the last check passed; 🎓 (mastered) also needs the comprehension questions answered and, in walkthrough, the *Your turn*. When the learner answers the questions well, **suggest** `make learned N=N WHAT=questions` (they run it, or you run it on their OK); same for `WHAT=your-turn`.
 - **End of a session** with progress or a blocker: you may add ONE short `make note N=N TEXT="…"` and tell the learner you did.
 - When they ask “what now?”, run `make next` and relay its single suggestion; the learner decides. Mention `make tokens` (tokens per module) if they ask about usage.

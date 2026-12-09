@@ -12,7 +12,7 @@ First read the module's **mode**: run `make modes` (or read `modes.json` at the 
 In every mode, check that the **services** the module needs are up (`make ps`) and help with the environment if needed (that part you may do for them).
 
 ## solo
-Keep it to **3–4 lines**: what they will build, the contract (which files/tables/endpoints are expected), `make check-$ARGUMENTS`, and "use `/hint $ARGUMENTS` when you are stuck".
+Your whole reply is one paragraph of at most 4 lines: what they build, the contract in one sentence, `make check-$ARGUMENTS`, `/hint $ARGUMENTS`. No bullet list, no Docker/service report unless a needed service is down, no closing line.
 No quiz, no analogy, no step list, no questions. Stop there.
 
 ## guided (default)

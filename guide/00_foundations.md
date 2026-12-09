@@ -85,6 +85,7 @@ Don't forget `chmod +x`.
 
 ## Common traps
 - Giant commits (“everything”) or messages like “fixes”.
+- `data/history/` is tracked on purpose so everyone starts with identical data. It stays tracked even if your `.gitignore` covers `data/`. You decide how to handle it.
 - Putting the filter on the right-hand table in the `WHERE` of a LEFT JOIN (it turns it into an INNER JOIN).
 - Shell scripts without `set -euo pipefail`: a failure is ignored and the script “succeeds”.
 
