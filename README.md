@@ -127,6 +127,7 @@ Then open [`guide/00_foundations.md`](guide/00_foundations.md). The plant's 90-d
 
 It also works **without Claude Code**: the guides and the checks are self-sufficient. With [Claude Code](https://claude.com/claude-code) the repo
 turns on a mentor mode (`CLAUDE.md` and `.claude/commands/`): `/module N`, `/hint N`, `/why <topic>`, `/review N` (N can also be a challenge, e.g. `R5`).
+See [using other agents](guide/other_agents.md) for OpenCode, Codex CLI, and free local models with Ollama.
 
 ### Three ways to do each module
 

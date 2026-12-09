@@ -4,7 +4,10 @@ include platform.env
 export
 export PYTHONPATH := $(CURDIR)
 DC = docker compose
-.PHONY: help setup fix-venv up-db up-vector up-stream up-lake up-auth up-obs up-cloud up-git down ps kind-up kind-down gitops-up gitops-push history topics sim spark progress progress-all mode modes check bonus challenges challenge-% sim-v2 contract kyverno-up rollouts-up doctor migrate consumer dbt train dagster ingest evals api gateway web up-plt02 plt02-cmms plt02-sync plt02-mcp site-up site-down llm-data llm-train llm-eval edge-setup edge-export edge-serve edge-loadtest rollout
+NOTIFY_AFTER = platform/tools/notify_after.sh
+LEARNING = $(UV) run python platform/tools/learning.py
+shell_quote = '$(subst ','"'"',$(1))'
+.PHONY: help setup fix-venv up-db up-vector up-stream up-lake up-auth up-obs up-cloud up-git down ps kind-up kind-down gitops-up gitops-push history topics sim spark progress progress-all mode modes next status learned note tokens check bonus challenges challenge-% sim-v2 contract kyverno-up rollouts-up doctor migrate consumer dbt train dagster ingest evals api gateway web up-plt02 plt02-cmms plt02-sync plt02-mcp site-up site-down llm-data llm-train llm-eval edge-setup edge-export edge-serve edge-loadtest rollout
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z0-9_%-]+:.*?## ' Makefile | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -62,7 +65,7 @@ topics:  ## Create the raw topic plant.readings.raw
 sim:  ## Live simulator (accelerated): publishes readings to Kafka. Ctrl+C to stop
 	$(DC) --profile tools run --rm --build sim live
 spark:  ## Run a Spark job:  make spark JOB=pipelines/spark/my_job.py
-	$(DC) --profile tools run --rm --build spark /jobs/$(notdir $(JOB))
+	$(NOTIFY_AFTER) spark -- $(DC) --profile tools run --rm --build spark /jobs/$(notdir $(JOB))
 
 # ------------------------------------------------------------------ checks
 progress:  ## Summary of green modules (make progress-all includes the slow ones)
@@ -72,16 +75,31 @@ mode:  ## Set a learning mode: make mode N=5 MODE=solo (N=all sets the default)
 	$(UV) run python platform/tools/modes.py set "$(N)" "$(MODE)"
 modes:  ## Show the learning mode for every module and challenge
 	$(UV) run python platform/tools/modes.py show
+.PHONY: agents-md
+agents-md:  ## Regenerate AGENTS.md and the OpenCode mentor commands
+	$(UV) run python platform/tools/agents_md.py
+next:  ## Suggest the next learning step
+	$(LEARNING) next
+status:  ## Show progress for an exercise (make status N=5)
+	$(LEARNING) show -- $(call shell_quote,$(N))
+learned:  ## Mark questions or Your turn complete (make learned N=5 WHAT=questions)
+	$(LEARNING) done -- $(call shell_quote,$(N)) $(call shell_quote,$(WHAT))
+note:  ## Add a note to an exercise (make note N=5 TEXT="...")
+	$(LEARNING) note -- $(call shell_quote,$(N)) $(call shell_quote,$(value TEXT))
+tokens:  ## Show Claude Code token usage per exercise
+	$(LEARNING) tokens
 progress-all:
-	$(UV) run python platform/tools/progress.py --all
+	$(NOTIFY_AFTER) progress-all -- $(UV) run python platform/tools/progress.py --all
 check-%:  ## Check one module: make check-3
-	$(UV) run pytest checks/test_m$$(printf '%02d' $*)_*.py
+	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run pytest checks/test_m$$(printf '%02d' $(call shell_quote,$*))_*.py; \
+	rc=$$?; $(LEARNING) record-check $(call shell_quote,$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 check:  ## All checks (modules you haven't built yet fail with a clear message)
 	$(UV) run pytest checks
 bonus:  ## Optional extra exercises
 	$(UV) run pytest checks -m bonus
 challenge-%:  ## Check one industry challenge: make challenge-3  (guide/challenges/)
-	$(UV) run pytest checks/test_r$$(printf '%02d' $*)_*.py -m challenge -s
+	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(UV) run pytest checks/test_r$$(printf '%02d' $(call shell_quote,$*))_*.py -m challenge -s; \
+	rc=$$?; $(LEARNING) record-check $(call shell_quote,R$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 challenges:  ## All industry challenges
 	$(UV) run pytest checks/test_r*.py -m challenge
 sim-v2:  ## Challenge 1: burst from the new gateway (v1+v2 mixed) on plant.readings.raw
@@ -97,9 +115,9 @@ migrate:  ## Apply your migrations and seeds to the local database
 consumer:  ## Module 2: your Kafka consumer
 	$(UV) run python -m pipelines.stream.consumer
 dbt:  ## Module 3: dbt build (silver + gold)
-	$(UV) run dbt build --project-dir pipelines/dbt --profiles-dir pipelines/dbt
+	$(NOTIFY_AFTER) dbt -- $(UV) run dbt build --project-dir pipelines/dbt --profiles-dir pipelines/dbt
 train:  ## Module 4: train and publish the risk
-	$(UV) run python -m ml.train
+	$(NOTIFY_AFTER) train -- $(UV) run python -m ml.train
 dagster:  ## Module 5: Dagster UI on http://localhost:3400
 	$(UV) run dagster dev -m pipelines.dagster.definitions -p 3400
 ingest:  ## Module 6: index the manuals in pgvector
@@ -127,16 +145,16 @@ site-down:  ## Module 15: stop the site box (keeps its data)
 llm-data:  ## Module 16: train/dev files from the 300 labelled notes
 	$(UV) run python -m ml.notes_llm.data
 llm-train:  ## Module 16: LoRA fine-tune (mlx-lm on Apple Silicon, PEFT elsewhere; needs `uv sync --group llm`)
-	$(UV) run python -m ml.notes_llm.train
+	$(NOTIFY_AFTER) llm-train -- $(UV) run python -m ml.notes_llm.train
 llm-eval:  ## Module 16: score rules / few-shot / LoRA on your dev notes and log them to MLflow
-	for s in rules fewshot lora; do $(UV) run python -m ml.notes_llm.evaluate --system $$s || exit 1; done
+	$(NOTIFY_AFTER) llm-eval -- sh -c 'for s in rules fewshot lora; do "$$@" run python -m ml.notes_llm.evaluate --system "$$s" || exit 1; done' sh $(UV)
 edge-setup:  ## Module 17: pinned llama.cpp into .tools/llama.cpp
 	bash platform/tools/llama_cpp_setup.sh
 edge-export:  ## Module 17: adapter -> fused model -> GGUF f16 -> Q8_0 + Q4_K_M
-	$(UV) run python -m services.edge.export
+	$(NOTIFY_AFTER) edge-export -- $(UV) run python -m services.edge.export
 edge-serve:  ## Module 17: llama-server on :8090 (QUANT=Q4_K_M by default)
 	bash services/edge/serve.sh
 edge-loadtest:  ## Module 17: 20 technicians against the server:  make edge-loadtest QUANT=Q4_K_M
-	$(UV) run python -m services.edge.loadtest --label $${QUANT:-Q4_K_M} --quality
+	$(NOTIFY_AFTER) edge-loadtest -- $(UV) run python -m services.edge.loadtest --label $${QUANT:-Q4_K_M} --quality
 rollout:  ## Module 18: generate the staggered-rollout panel from data/rollout/design.json:  make rollout SEED=18
 	$(UV) run python platform/sim/rollout.py panel --design data/rollout/design.json --seed $${SEED:-18} --out data/rollout/panel.csv

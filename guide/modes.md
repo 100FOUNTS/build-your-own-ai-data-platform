@@ -66,3 +66,14 @@ Walkthrough uses **more of your Claude usage** than the other modes, because Cla
 1. `make check-N` is green (every mode).
 2. You answer 2–3 comprehension questions from the guide in your own words (every mode). A green check is not the same as understanding.
 3. In walkthrough only: you do **Your turn (walkthrough mode)** alone and re-run the check. `/review N` looks at that change and at your notes.
+
+## What now? Progress, memory and cost
+
+None of this is required, and nothing here blocks you: it only tells you where you are. Every file it writes is plain text you can read, edit or delete.
+
+- **`make next`** prints **one** suggested next step and the exact command to run, based on your mode and your progress (build it, answer the questions, do the Your turn, or try a challenge). It is a suggestion; pick something else whenever you like.
+- **✅ vs 🎓** in `make progress`: ✅ means the last `make check-N` passed. 🎓 (mastered) means it passed **and** you answered the comprehension questions **and**, in walkthrough, did the Your turn alone. When you have answered the questions, record it with `make learned N=5 WHAT=questions` (or `WHAT=your-turn`). If you change your mind, `uv run python platform/tools/learning.py undo 5 questions` clears it, or edit `learning.json` by hand.
+- **Memory between sessions.** Your progress is kept in `learning.json` at the root: last check result, how many hints you have used, a few notes. When you come back and run `/module N`, Claude reads it and resumes where you left off instead of starting over, and `/hint N` continues the hint ladder from where it stopped. See it yourself with `make status N=5`. Claude may add one short note at the end of a session (`make note N=5 TEXT="..."`) and will tell you; you can add your own the same way.
+- **Tokens per module.** In Claude Code, a small hook adds up the tokens each session uses to the module you are working on. `make tokens` shows the table and `make progress` shows it next to each module (for example `12k tok`). It is informative only, useful to see which modules cost you the most usage (walkthrough costs the most; see the note above).
+- **Notifications.** Long commands (training, Spark, dbt, checks that take a minute or more) send a desktop notification when they finish, so you can do something else meanwhile. Turn it off with `NOTIFY=0 make ...`.
+- **Fresh-eyes review.** `/review N` also asks a separate reviewer, who has not seen your conversation, to read your work and the check output, so you get an independent opinion in addition to the mentor's. It never writes your code and never reveals the hidden facts.
