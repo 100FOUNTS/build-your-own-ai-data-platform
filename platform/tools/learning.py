@@ -87,18 +87,21 @@ def hint(key: str | int) -> int:
     return level
 
 
-def _set_practice(key: str | int, what: str, at: str | None) -> None:
+def done(key: str | int, what: str) -> str | None:
     key = _key(key)
     with update() as state:
-        _module(state, key)[PRACTICE_FIELDS[what]] = at
-
-
-def done(key: str | int, what: str) -> None:
-    _set_practice(key, what, timestamp())
+        module = _module(state, key)
+        module[PRACTICE_FIELDS[what]] = timestamp()
+        check_passed = passed(module)
+    if not check_passed:
+        return "Practice recorded. You'll also need a passing check to master this exercise."
+    return None
 
 
 def undo(key: str | int, what: str) -> None:
-    _set_practice(key, what, None)
+    key = _key(key)
+    with update() as state:
+        _module(state, key)[PRACTICE_FIELDS[what]] = None
 
 
 def note(key: str | int, text: str) -> None:
@@ -160,7 +163,9 @@ def next() -> str:
             continue
         exercise = f"{'challenge' if key.startswith('R') else 'module'} {key}"
         check = f"make challenge-{key[1:]}" if key.startswith("R") else f"make check-{key}"
-        if not passed(module):
+        if (module.get("check") or {}).get("result") == "fail" and module.get("hint_level", 0) > 0:
+            step = f"fix what failed and re-run `{check}` (or `/hint {key}`)"
+        elif not passed(module):
             build = {
                 "solo": "build it from What/Contract/Done when",
                 "guided": f"continue with Claude: `/module {key}` (or `/hint {key}` if stuck)",

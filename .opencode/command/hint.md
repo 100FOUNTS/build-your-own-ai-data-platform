@@ -6,9 +6,10 @@ The learner is stuck on **module $ARGUMENTS**. First read the module's **rules f
 1. Ask (if they didn't say) **what they have tried** and what result/error they got. If they already told you, don't repeat the question.
 2. Diagnose the real obstacle (a missing concept, a misreading, a bug, an environment problem).
 3. Give **a single hint**, at the lowest level that helps: first a question that points in the right direction; then the guide's hint; only as a last resort a minimal example with toy data (not the exact solution code).
+   One hint = one idea, never a numbered list of steps. Leave the next action to the learner, with at most one command to run to observe something.
    If the problem is the **environment** (Docker, ports, memory, tools), solve it directly: it is not part of the learning.
 4. Ask them to try it and come back with the result. Don't solve the module.
-5. **Memory:** continue the ladder from the stored `hint_level` (do not restart from the question if they already got it; do not jump past the next notch), and after giving the hint run `uv run python platform/tools/learning.py hint $ARGUMENTS` (not for pure environment fixes). If the hint level is high and they are still stuck, you may *suggest* a different mode or a different angle (`/mode $ARGUMENTS guided`); the learner decides.
+5. **Memory:** continue the ladder from the stored `hint_level` (do not restart from the question if they already got it; do not jump past the next notch), and after giving the hint run exactly `uv run python platform/tools/learning.py hint $ARGUMENTS` (no other arguments; skip it for pure environment fixes). If the hint level is high and they are still stuck, you may *suggest* a different mode or a different angle (`/mode $ARGUMENTS guided`); the learner decides.
 
 ## By mode
 - **guided** (default): the steps above, as written.

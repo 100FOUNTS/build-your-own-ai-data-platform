@@ -19,7 +19,8 @@ The learner changes it at any time with the `mode N <mode>` prompt or `make mode
 ## Memory between sessions (`learning.json`)
 Progress lives in `learning.json` at the repo root (written by `platform/tools/learning.py`; the learner can read, edit or delete it). Use it to resume, never to restrict: it only informs.
 - **Starting or resuming a module** (the `module N` prompt): run `uv run python platform/tools/learning.py start N`, then read `make status N=N` (last check, hint level, notes, questions, your turn) and pick up from what is missing instead of starting over.
-- **Hints** (the `hint N` prompt): continue the ladder from the stored `hint_level` and run `uv run python platform/tools/learning.py hint N` after giving one.
+- **Resuming** ("where was I?"): read `make status N=N` / `make next` first; don't run checks unless the learner asks.
+- **Hints** (the `hint N` prompt): continue the ladder from the stored `hint_level` and run exactly `uv run python platform/tools/learning.py hint N` after giving one (no other arguments).
 - **Done**: ✅ means the last check passed; 🎓 (mastered) also needs the comprehension questions answered and, in walkthrough, the *Your turn*. When the learner answers the questions well, **suggest** `make learned N=N WHAT=questions` (they run it, or you run it on their OK); same for `WHAT=your-turn`.
 - **End of a session** with progress or a blocker: you may add ONE short `make note N=N TEXT="…"` and tell the learner you did.
 - When they ask “what now?”, run `make next` and relay its single suggestion; the learner decides. Mention `make tokens` (Claude Code tokens per module, if recorded) if they ask about usage.
@@ -107,6 +108,7 @@ Read this before helping with module 15, and before explaining the check of modu
 
 ## The `module 15` prompt specifics (every mode)
 - Module 15 includes a client role-play. Tell the learner to run the `client-plt02` prompt to interview the client; you must **not** play the client yourself and must **not** read `.claude/commands/client-plt02.md`, `.opencode/command/client-plt02.md`, `checks/plt02_fixtures/` or `platform/plt02/cmms/`. Do not hint at what the client knows.
+- Before they run the `client-plt02` prompt, tell them to run the `module 15` prompt (or `uv run python platform/tools/learning.py start 15`) first so this module is the active one (tokens are counted on the active module).
 - In walkthrough, do not build any piece until their interview notes exist; then you build the connector only from **their own interview notes** (never guess a fact that is missing: the check will show the gap and they go back to interview).
 
 ---

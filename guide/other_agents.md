@@ -27,7 +27,15 @@ Install and start [Ollama](https://ollama.com/download). Pull a local model with
 
 These are starting estimates. Inference also needs memory for context and runtime overhead, and the OS and Docker services share the machine's memory. Ollama's integration guides call for roughly 64K tokens of context for coding agents, which can be tight on a 16 GB machine. Keep the session focused on one exercise and run only its required services. [Ollama context length guide](https://docs.ollama.com/context-length)
 
-Expect weaker mentoring than Claude Code with a small local model, especially in multi-step reviews and the client interview. Use the module guide and `make check-N` to verify its advice. An independent fresh-eyes review depends on subagent support and may fall back to a direct review.
+For a headless OpenCode run, replace `<tag>` with an installed model tag. The `--config` flag needs an interactive terminal for model selection.
+
+```sh
+ollama launch opencode --model <tag> -- run --command module "0"
+```
+
+Below about 9B parameters, don't count on the model to follow the mentor commands. In the live test, `qwen3.5:4b` invented a path and stopped without a mentor message. `qwen3.6:27b` followed `/module 0` and took about 7 minutes on an M4 Max with 36 GB of RAM. `qwen3.5:9b` and `gpt-oss:20b` are untested for this workflow.
+
+OpenCode writes plugin files under `~/.config/opencode`, including `node_modules` and `package.json`. Use the module guide and `make check-N` to verify its advice. An independent fresh-eyes review depends on subagent support and may fall back to a direct review.
 
 The Claude Code token hook does not run here, so these sessions won't add to `make tokens`. The read-denies in `.claude/settings.json` are absent from these workflows. Keep hidden files out of your own reading and the agent's searches. That includes `checks/_heldout.jsonl`, `checks/_plt02_heldout.jsonl`, `checks/plt02_fixtures/`, `platform/plt02/cmms/`, and both copies of `client-plt02.md`. Launch the interview through the prompt and discover the facts by asking the client.
 

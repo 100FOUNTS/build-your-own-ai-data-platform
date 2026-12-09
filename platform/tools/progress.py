@@ -54,7 +54,8 @@ def module_status(module: dict, mode: str) -> str:
 
 
 def token_label(module: dict) -> str:
-    total = sum(learning.token_counts(module).values())
+    counts = learning.token_counts(module)
+    total = counts["input"] + counts["output"]
     if not total:
         return ""
     count = f"{total / 1000:.1f}".removesuffix(".0") + "k" if total >= 1000 else str(total)
