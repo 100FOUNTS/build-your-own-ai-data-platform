@@ -4,6 +4,28 @@
 **Tools:** Docker, Kubernetes (here **kind**: “ephemeral, made for CI”; minikube or k3d are alternatives), Linux.
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 12 <mode>`
 
+## The request
+
+> **Release ticket CR-218, filed by Nia, weekend shift lead**
+>
+> We lose half the handover getting three services to start on a clean laptop. I need a repeatable
+> release by Friday. My first thought was one container for everything, but the API gets most of the
+> restarts and I need it to stay up while we replace a copy. The review machine has 8 GB for Docker
+> and we can't put the database password in the deployment files.
+
+1. Which services need independent images and health checks?
+2. What keeps the API available when one replica is replaced?
+3. Where do configuration and credentials come from?
+
+<details><summary>Notes from Nia's release review</summary>
+
+Ship the API, gateway and web as separate images that meet the size and runtime limits below.
+Deploy them on the local `plant` cluster with at least two API replicas, readiness and liveness checks,
+and a disruption budget for the API. Keep settings in a ConfigMap and reference the separately created
+Secret for credentials.
+
+</details>
+
 ## What you will build
 1. **Three Docker images**, secure and small — API (Python), gateway (Node) and web (Next.js) — with multi-stage *builds*, a non-root user and *healthchecks*.
 2. The **Kubernetes manifests** (with Kustomize) to deploy the three services: Deployments, Services, ConfigMap, probes, resource limits, security context and a PodDisruptionBudget.
@@ -49,6 +71,48 @@ Every container: `requests` **and** `limits`; `readinessProbe` **and** `liveness
 ## How you will know you are done
 `make check-12` analyzes your Dockerfiles, **builds** them, measures sizes, starts each container to test its health and its user, renders your manifests and checks **production good practices**, validates them on the Kubernetes server (`--dry-run=server`)
 and **deploys them on kind**, waiting for each Deployment to be available, with no restarts, and reachable through `port-forward`.
+
+## When it breaks
+
+With the `plant` kind cluster up, run `make incident N=12`. The inherited dispatch app runs in a
+separate namespace and needs none of your module's services. On the first run, give kind time to
+pull its `python:3.12-slim` image. You can also preload it with `docker pull python:3.12-slim` and
+`kind load docker-image python:3.12-slim --name plant`.
+
+Read `.incidents/m12/handoff.log`, then collect evidence from the namespace the incident created:
+
+```bash
+ns=$(cat .incidents/m12/namespace.txt)
+kubectl --context kind-plant -n "$ns" get pods
+kubectl --context kind-plant -n "$ns" describe pods -l app=dispatch
+kubectl --context kind-plant -n "$ns" logs deployment/dispatch
+kubectl --context kind-plant -n "$ns" rollout status deployment/dispatch --watch=false
+```
+
+For a restarted pod from the first command, try `kubectl --context kind-plant -n "$ns" logs "$pod" --previous`
+after setting `pod` to its name. The sandbox's `server.py` shows what the inherited service does.
+Make your repair in `.incidents/m12/deployment.yaml`. Keep both probes, resource requests and limits,
+two serving replicas, and an in-flight export that can finish during a pod replacement.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m12.md`.
+Cite the events, logs or requests you used. Run `make incident-check N=12` to apply the manifest,
+check the rollout and serve requests while a pod is replaced. `make incident-reset N=12` recreates
+the sandbox namespace and retains the incident note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain the image and manifest
+changes, why they are needed, how you tested the running services, the rollout risk and how you would
+roll back. In `notes/m12_decisions.md`, record one trade-off in image size, probes or resource sizing.
+A reviewer may ask what a caller sees when a new API pod starts or an old one shuts down.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Same machine builds and runs the images | CI builds and a cluster pulls the images | Test a clean pull and check that the image includes the right CPU architecture. |
+| Direct access through `port-forward` | Shared test environment with real callers | Test through the usual request path because a direct pod test misses routing and connection behavior. |
+| One kind node handles replacement | A rollout across multiple nodes | Check that there is room to schedule a new replica while the old one is still serving. |
 
 ## Your turn (walkthrough mode)
 On your own, add a Kustomize patch in `deploy/k8s/overlays/dev/` that gives `plant-api` three replicas while keeping the base at two.

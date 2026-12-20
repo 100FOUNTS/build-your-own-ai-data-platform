@@ -51,9 +51,6 @@ def render_agents(root: Path) -> str:
 
 
 def render_command(path: Path) -> bytes:
-    if path.name == CLIENT_PROMPT.name:
-        return path.read_bytes()
-
     source = path.read_text(encoding="utf-8")
     _, metadata, body = source.split("---\n", 2)
     description = next(
@@ -89,7 +86,9 @@ def main() -> int:
 
     outputs = {Path("AGENTS.md"): render_agents(ROOT).encode("utf-8")}
     for path in sorted((ROOT / CLIENT_PROMPT.parent).glob("*.md")):
-        outputs[OPENCODE_COMMANDS / path.name] = render_command(path)
+        # The interview prompt is maintained separately from the mentor prompts.
+        if path.name != CLIENT_PROMPT.name:
+            outputs[OPENCODE_COMMANDS / path.name] = render_command(path)
 
     stale = False
     for relative_path, content in outputs.items():

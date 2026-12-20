@@ -4,6 +4,8 @@ argument-hint: <module number 0-18 or challenge R1-R9>
 ---
 The learner is stuck on **module $ARGUMENTS**. First read the module's **rules file** if one exists (`.claude/rules/m15.md` for modules 15, 16 and 17, `m16.md`, `m18.md`, `r08.md` for R8) and run `make status N=$ARGUMENTS` to see the stored **hint level** and notes. Then read the module's **mode** (`make modes`, or `modes.json`; missing = `guided`). Then read that module's guide (the file in `guide/` that starts with the two-digit number; for a challenge `RN`, `guide/challenges/RN_*.md`) and their current code.
 
+If the learner is working on an optional incident, start with the learner's symptom and observations. Give one hint about diagnosis. Never reveal the cause or write the incident repair. In solo and guided, keep `platform/incidents/` and the incident self-tests out of your context.
+
 1. Ask (if they didn't say) **what they have tried** and what result/error they got. If they already told you, don't repeat the question.
 2. Diagnose the real obstacle (a missing concept, a misreading, a bug, an environment problem).
 3. Give **a single hint**, at the lowest level that helps: first a question that points in the right direction; then the guide's hint; only as a last resort a minimal example with toy data (not the exact solution code).

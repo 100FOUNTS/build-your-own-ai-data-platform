@@ -4,6 +4,28 @@
 **Tools:** AWS (S3, IAM, networking, SNS/SQS), **OpenTofu** (the open fork of Terraform), **Floci** (an AWS emulator, MIT, no account; LocalStack is no longer free).
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 11 <mode>`
 
+## The request
+
+> **From Rafael, maintenance systems, forwarded before the cloud review**
+>
+> We need alert delivery and somewhere to land the exports and backups. Could the notifier just have
+> the lab role for now? Security has a review slot tomorrow morning and won't approve a broad role.
+> There is no AWS account for this dry run. If delivery fails during shift handover, we still need the
+> original alert when the notifier comes back.
+
+1. What has to exist in the lab, and who needs access to it?
+2. If alert delivery fails, which part retries or holds on to the message?
+3. How will the reviewer know a second infrastructure run is safe?
+
+<details><summary>Rafael's follow-up after checking with security</summary>
+
+Use the local AWS emulator. Keep landing and backup storage private, encrypted and versioned. Give
+the notifier role only the topic and queue permissions in the contract, and keep database access
+inside the VPC. A failed publish must leave the Kafka offset uncommitted. The queue has its own
+dead-letter path. Show an applied environment and a second plan with no changes.
+
+</details>
+
 ## What you will build
 The platform's cloud infrastructure **described in code** (`infra/aws/*.tf`) and deployed with OpenTofu on Floci:
 - **S3**: `landing` and `backups` buckets, with versioning, encryption and public access block.
@@ -55,6 +77,37 @@ We emulate AWS locally because you learn **the same APIs** (S3, SQS, IAM… with
 ## How you will know you are done
 `make check-11` copies your `.tf` files to a temporary folder, runs `init`/`validate`/`apply` with a unique `env` against Floci, checks that a second `plan` proposes no changes, checks with boto3 the versioning, encryption, tags, redrive, subscription, **IAM policy documents**, network and logs,
 runs your notifier **first with a nonexistent topic** (it must fail without losing messages) and then with the right one (the 3 alerts must reach the queue), and finally destroys everything.
+
+## When it breaks
+
+Run `make incident N=11`. Read `.incidents/m11/review.txt`, then run `tofu plan` from
+`.incidents/m11/archive`. This is an inherited project with local state and an OpenTofu built-in
+resource standing in for the real archive. It needs neither Floci nor an AWS provider.
+
+Compare the addresses in the plan with `tofu state list` and the new layout. Keep the history resource
+in the archive module and its existing identity and contents. Put the repair in the configuration so
+a rollout from the inherited state plans zero destroys and zero creates. Keep the exercise at the
+plan stage and leave the state file alone.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m11.md`.
+Include evidence from the plan that motivated the release hold and from the plan that clears it.
+Run `make incident-check N=11` from the course repository. `make incident-reset N=11` restores the lab
+and retains the incident note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to show why the infrastructure
+changed, the second plan, the notifier failure and retry evidence, and the risk and rollback for both.
+In `notes/m11_decisions.md`, explain one choice about access, storage or message delivery. A reviewer
+may ask how you verified that the alert can still be delivered after SNS rejects a publish.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Floci and synthetic alerts | AWS test account with IAM and service quotas | Verify rejection paths in the test account because an emulator can accept calls AWS would refuse. |
+| Local plans against seeded state | Review plans against each existing environment | A refactor can affect environments differently if their state comes from different releases. |
+| Test notifier publishing to one topic | A producer and independently operated consumers | Agree on who owns failed delivery and who can replay it. |
 
 ## Your turn (walkthrough mode)
 On your own, expose the API log group's retention as a `log_retention_days` variable in `infra/aws/observability.tf`, with a default of 14.

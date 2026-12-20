@@ -5,6 +5,26 @@
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 15 <mode>`
 **Part 2 — "The second plant".** The platform worked in PLT01, so the company bought a second plant. This module is the first of four: the next ones teach the assistant to read PLT02's handwriting (16, LoRA) and to run on the plant's own box (17, llama.cpp), and then to prove the rollout worked (18).
 
+## The request
+
+> Forwarded email from Elise in the acquisition office. Can you get the maintenance platform running at PLT02?
+> Our checklist says “connect the old system,” which is all I have. The site can spare its maintenance lead
+> for a short call before the next shift. Local IT is still catching up after the purchase, so please find out
+> what they can support before we promise a go-live date.
+
+1. Who can tell you how maintenance works on site, and where will you record what they say?
+2. What does “connect” mean for the first delivery?
+3. Where do you confirm the rules for running it at the site?
+
+<details><summary>Elise's follow-up</summary>
+
+Start with the maintenance lead and write a discovery note. Run the `module 15` prompt first, then use
+`client-plt02` in a separate interview session. The first delivery is a sync into the platform, read-only access
+for the assistant, and a site box the local team can run offline. Confirm the site's constraints, acceptance
+criteria and sign-off in the interview so the handover reflects what the site agreed to.
+
+</details>
+
 ## What you will build
 You do the job of a **forward-deployed engineer (FDE)**: the engineer who goes to the client with the product and makes it work *there*, in their mess, with their constraints. Four deliverables:
 
@@ -118,6 +138,34 @@ A Compose file with the services **`db`** (Postgres, user `plant`, database `pla
 - starts the mock CMMS as a process and a temporary database built from **your migrations**, then runs **your sync** through full loads, incremental runs, supervisors' late corrections with stale duplicates, a flaky server (503, 429, truncated bodies), a `Retry-After` it can measure, an outage in the middle of a run, an unknown pump, and daylight-saving edge cases, comparing the database with the truth computed independently from the generator;
 - starts **your MCP server** with a real MCP client, calls every tool, throws hostile inputs at it and then reads what the CMMS saw: methods, keys, paths, parameters;
 - reads your **compose file** (`docker compose config`) for internal networks, pinned images, restart policies and ports, and (it is marked slow: `make progress-all`) **builds and starts the site box and tries to escape**: it must reach the CMMS and must not reach 1.1.1.1 or resolve a public name, and the sync inside it must work.
+
+## When it breaks
+
+Run `make incident N=15` for a separate receiving job at a spare-parts warehouse. In `.incidents/m15`,
+read `vendor.eml` and `receiving.txt`. Run `uv run python receive.py nightly.csv item_master.csv` and compare its
+piece counts with the signed dock tally. Use `previous.csv` to check that the older file still works.
+Repair the loader with the same command and JSON output. A receipt it cannot read must exit nonzero with
+a diagnostic on stderr and no inventory on stdout.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m15.md`.
+Show one example of the inventory error and how you verified the repair against the receiving records.
+From the repo root, run `make incident-check N=15`. `make incident-reset N=15` restores the files and keeps
+your note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to describe what the site can now do,
+why you chose the first scope, your sync and offline test evidence, deployment risk, and rollback. Record
+one scope decision and its trade-off in the discovery note. A reviewer may ask what the site operator can
+verify immediately after a restart.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Interview role-play | A site call with a maintenance lead | Send back the few decisions you plan to build on so the lead can correct your notes. |
+| A mock CMMS on your machine | A legacy system managed by site IT | Coordinate test traffic and use a scoped account with an agreed test window. |
+| Compose on the development machine | A site-owned industrial PC | Prove the site can start the stack after a power loss using the handover commands. |
 
 ## Your turn (walkthrough mode)
 On your own, add one rehearsed recovery verification to `docs/runbook_plt02.md`, using only your own interview notes and the site stack you built.

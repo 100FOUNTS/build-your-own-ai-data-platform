@@ -44,39 +44,85 @@ repeated messages, like real life), the pump master data, work orders and 12 mai
    OTel→Prometheus/Tempo/Loki→Grafana (M10)      notifier → SNS/SQS on local AWS (M11)           browser   Docker/K8s (M12) · CI/CD+GitOps (M13)
 ```
 
-## The modules
+## Choose an area
+
+Pick two or three areas for the job you want. The [role paths](guide/role_paths.md) show which modules to build, which supporting code you can borrow, and what each path prepares you to discuss in an interview.
+
+### Foundation
 
 | # | Module | What you build | Tools | Hours |
 |---|---|---|---|---|
-| 0 | Engineering foundations | Professional Git, hooks, `uv`/`ruff`/`pytest`, shell, SQL | Python, uv, ruff, pytest, SQL, Git, Linux | 3–4 |
-| 1 | Databases | Schema with constraints, migrations, indexes, a view; cache and rate limiting | PostgreSQL, Redis (Valkey) | 4–5 |
-| 2 | Streaming | A consumer that validates, deduplicates and sets the bad aside (DLQ) | Kafka (Redpanda), Pydantic, Redis | 4–5 |
-| 3 | Lakehouse | Spark batch and streaming → Iceberg; dbt on DuckDB | Spark, Iceberg, local S3, DuckDB, dbt | 8–10 |
-| 4 | ML | Two models, experiments, champion registration, scoring | pandas, scikit-learn, PyTorch, MLflow | 5–6 |
-| 5 | Orchestration | The pipeline as an asset graph, checks, scheduling and a retrain → compare → promote loop | Dagster (Airflow as a bonus), MLflow | 5–7 |
-| 6 | Generative AI | Evaluated RAG (retrieval and answer faithfulness), guardrails mapped to OWASP, an agent, an MCP server | LLMs, embeddings, pgvector, LangGraph, MCP, evals, LLM-as-judge, guardrails (Qdrant as a bonus) | 13–15 |
-| 7 | Backend | A validated REST API, cache, real time | FastAPI, Pydantic, Node.js, TypeScript | 6–8 |
-| 8 | Security | JWT/roles, secrets, a threat model | OAuth 2.0, OIDC, Keycloak, OpenBao, STRIDE | 6–8 |
-| 9 | Frontend | A dashboard with SSR, login and live alerts | React, Next.js, TypeScript | 6–8 |
-| 10 | Observability | Correlated traces, metrics and logs, traces of the AI agent, a dashboard, SLOs with burn-rate alerts | OpenTelemetry (with the GenAI conventions), Prometheus, Grafana, Loki, Tempo | 9–11 |
-| 11 | Cloud | Infrastructure as code for AWS (local) | AWS (S3, IAM, SNS/SQS, VPC), OpenTofu | 6–8 |
-| 12 | Containers and K8s | Secure images and deployment to a cluster | Docker, Kubernetes (kind) | 6–8 |
-| 13 | CI/CD and GitOps | A CI pipeline that scans the code, scans, inventories (SBOM) and signs the image; a cluster that only admits signed images; canary releases with automatic rollback; a service catalog | GitHub Actions (act), Semgrep, Gitleaks, Trivy, Syft, cosign, Kyverno, Argo CD, Argo Rollouts, Backstage | 12–13 |
-| 14 | Integration | A runbook, ADRs and an end-to-end alert flow | everything | 3–4 |
-| 15 | A second plant (forward-deployed engineer) | A client interview (role-play), a connector from a legacy CMMS (watermark, DST, retries, corrections), a read-only MCP server, an offline site box and its runbook | Claude role-play, HTTP/XML, Postgres upserts, zoneinfo, MCP, Docker internal networks | 8–10 |
-| 16 | Fine-tune a small LLM | A rules baseline, a few-shot base model and a LoRA fine-tune that turn a technician's note into JSON, compared honestly on hidden notes (macro-F1, JSON validity), logged to MLflow | Ollama, mlx-lm / PEFT, Qwen3-0.6B, MLflow | 6–8 |
-| 17 | Serve it at the edge | The fine-tune as a GGUF (Q8_0 and Q4_K_M) behind llama-server with JSON-schema constrained output, a 20-technician load test (TTFT, p95, tokens/s), a decision record against an SLO; bonus: a confidence-based escalation gateway | llama.cpp, GGUF, JSON Schema/GBNF, httpx/asyncio | 5–7 |
-| 18 | Experiments | A randomized staggered rollout of the new alert policy across the fleet: power plan, staggered-adoption DiD, event study with placebo leads, bootstrap interval, naive-TWFE bias, a decision memo | NumPy/pandas, the rollout simulator | 5–6 |
+| 0 | [Engineering foundations](guide/00_foundations.md) | Professional Git, hooks, `uv`/`ruff`/`pytest`, shell, SQL | Python, uv, ruff, pytest, SQL, Git, Linux | 3–4 |
+| 1 | [Databases](guide/01_databases.md) | Schema with constraints, migrations, indexes, a view; cache and rate limiting | PostgreSQL, Redis (Valkey) | 4–5 |
+
+### Data
+
+| # | Module | What you build | Tools | Hours |
+|---|---|---|---|---|
+| 2 | [Streaming](guide/02_streaming.md) | A consumer that validates, deduplicates and sets the bad aside (DLQ) | Kafka (Redpanda), Pydantic, Redis | 4–5 |
+| 3 | [Lakehouse](guide/03_lakehouse.md) | Spark batch and streaming → Iceberg; dbt on DuckDB | Spark, Iceberg, local S3, DuckDB, dbt | 8–10 |
+| 5 | [Orchestration](guide/05_orchestration.md) | The pipeline as an asset graph, checks, scheduling and a retrain → compare → promote loop | Dagster (Airflow as a bonus), MLflow | 5–7 |
+
+### Models
+
+| # | Module | What you build | Tools | Hours |
+|---|---|---|---|---|
+| 4 | [ML](guide/04_ml.md) | Two models, experiments, champion registration, scoring | pandas, scikit-learn, PyTorch, MLflow | 5–6 |
+| 16 | [Fine-tune a small LLM](guide/16_llm_finetuning.md) | A rules baseline, a few-shot base model and a LoRA fine-tune that turn a technician's note into JSON, compared honestly on hidden notes (macro-F1, JSON validity), logged to MLflow | Ollama, mlx-lm / PEFT, Qwen3-0.6B, MLflow | 6–8 |
+| 18 | [Experiments](guide/18_experiments.md) | A randomized staggered rollout of the new alert policy across the fleet: power plan, staggered-adoption DiD, event study with placebo leads, bootstrap interval, naive-TWFE bias, a decision memo | NumPy/pandas, the rollout simulator | 5–6 |
+
+### Applications and agents
+
+| # | Module | What you build | Tools | Hours |
+|---|---|---|---|---|
+| 6 | [Generative AI](guide/06_generative_ai.md) | Evaluated RAG (retrieval and answer faithfulness), guardrails mapped to OWASP, an agent, an MCP server | LLMs, embeddings, pgvector, LangGraph, MCP, evals, LLM-as-judge, guardrails (Qdrant as a bonus) | 13–15 |
+| 7 | [Backend](guide/07_backend.md) | A validated REST API, cache, real time | FastAPI, Pydantic, Node.js, TypeScript | 6–8 |
+| 9 | [Frontend](guide/09_frontend.md) | A dashboard with SSR, login and live alerts | React, Next.js, TypeScript | 6–8 |
+| 15 | [A second plant (forward-deployed engineer)](guide/15_second_plant_fde.md) | A client interview (role-play), a connector from a legacy CMMS (watermark, DST, retries, corrections), a read-only MCP server, an offline site box and its runbook | Claude role-play, HTTP/XML, Postgres upserts, zoneinfo, MCP, Docker internal networks | 8–10 |
+
+### Platform and security
+
+| # | Module | What you build | Tools | Hours |
+|---|---|---|---|---|
+| 8 | [Security](guide/08_security.md) | JWT/roles, secrets, a threat model | OAuth 2.0, OIDC, Keycloak, OpenBao, STRIDE | 6–8 |
+| 10 | [Observability](guide/10_observability.md) | Correlated traces, metrics and logs, traces of the AI agent, a dashboard, SLOs with burn-rate alerts | OpenTelemetry (with the GenAI conventions), Prometheus, Grafana, Loki, Tempo | 9–11 |
+| 11 | [Cloud](guide/11_cloud.md) | Infrastructure as code for AWS (local) | AWS (S3, IAM, SNS/SQS, VPC), OpenTofu | 6–8 |
+| 12 | [Containers and K8s](guide/12_containers_k8s.md) | Secure images and deployment to a cluster | Docker, Kubernetes (kind) | 6–8 |
+| 13 | [CI/CD and GitOps](guide/13_cicd_gitops.md) | A CI pipeline that scans the code, scans, inventories (SBOM) and signs the image; a cluster that only admits signed images; canary releases with automatic rollback; a service catalog | GitHub Actions (act), Semgrep, Gitleaks, Trivy, Syft, cosign, Kyverno, Argo CD, Argo Rollouts, Backstage | 12–13 |
+
+### Industrial and edge
+
+| # | Module | What you build | Tools | Hours |
+|---|---|---|---|---|
+| 17 | [Serve it at the edge](guide/17_edge_inference.md) | The fine-tune as a GGUF (Q8_0 and Q4_K_M) behind llama-server with JSON-schema constrained output, a 20-technician load test (TTFT, p95, tokens/s), a decision record against an SLO; bonus: a confidence-based escalation gateway | llama.cpp, GGUF, JSON Schema/GBNF, httpx/asyncio | 5–7 |
+
+### Full-platform integration
+
+| # | Module | What you build | Tools | Hours |
+|---|---|---|---|---|
+| 14 | [Integration](guide/14_integration.md) | A runbook, ADRs and an end-to-end alert flow | everything | 3–4 |
 
 **Part 2 — the second plant (PLT02), modules 15–18.** PLT01 works, so the company buys a second plant. It brings three problems the first one never had: its maintenance
 records live in a **legacy CMMS** (a 15-year-old system nobody has documented properly), its **internet is flaky and its data must stay on
 site**, and 20 technicians write the failure notes **as free text**. You go there as a forward-deployed engineer: you interview the client and connect the legacy system (15), teach a small
 language model to read the technicians' notes (16) and run it on a box with no cloud and no GPU (17); then you prove, with a staggered rollout and difference-in-differences, that the new
-alert policy actually reduced downtime across the company's fleet (18). Part 2 builds on modules 0–6 (module 18 only needs module 0 and runs on a simulated fleet of the company's lines, not on PLT02's 12 pumps); the PLT02 story is told in module 15.
+alert policy actually reduced downtime across the company's fleet (18). Module 15 uses the database work from module 1, and module 17 uses the fine-tune from module 16. Module 18 runs independently on a simulated fleet of the company's lines.
 
 
-**Total ≈ 130–159 hours.** You don't have to do it all: nobody masters every tool, and it pays to pick 2–3 areas for the role you want.
-See the **paths by role** in [`guide/role_paths.md`](guide/role_paths.md).
+**Total ≈ 130–159 hours.**
+
+### Pick a depth and a path
+
+- **Complete** means doing the full module. **Expert** adds its optional industry challenges where available.
+- **Mode** controls how you work through that depth. Pick solo, guided or walkthrough per module.
+- Run `make path` to list jobs. For example, `make path ROLE=data-engineer` saves the role and `make next` follows its order. Progress shows how many modules you have mastered for that role.
+- For the whole platform, choose `make path ROLE=all`. The recommended order is **0, 1 → 2, R1, 3, R2, R3, R4 → 4, R5, R6, 5 → 6, R7 → 7, 8, 9 → 10, 11, 12, 13 → 14, R8 → 15 → 16, 17 → 18 → R9**.
+
+### Work the way you would on the job
+
+Each module opens with **the request** as it arrives from a colleague, includes an optional incident in an inherited system
+(`make incident N=3`, then `make incident-check N=3`) and ends with a short handoff. When you finish an area, its
+[capstone](guide/capstones/README.md) turns the work into something you can demo in ten minutes (`make capstone AREA=data`).
 
 ## Industry challenges (optional)
 
@@ -104,6 +150,7 @@ It was built and tested on macOS (Apple Silicon). The host ports are chosen to a
 ```bash
 git clone https://github.com/100FOUNTS/build-your-own-ai-data-platform.git
 cd build-your-own-ai-data-platform
+make work-branch NAME=my-work    # your branch starts from main
 make setup                       # installs the Python dependencies with uv
 ollama pull mxbai-embed-large    # embeddings for module 6
 ollama pull qwen3:4b-instruct    # chat model for module 6 and challenge R7
@@ -116,12 +163,12 @@ Then open [`guide/00_foundations.md`](guide/00_foundations.md). The plant's 90-d
 
 ## How you work
 
-1. Read the module guide in [`guide/`](guide/). Start with *Why this module exists*.
+1. Read the module guide in [`guide/`](guide/). Start with *The request* in modules 0 and 1, or *Why this module exists* elsewhere.
 2. Start the services the module asks for (`make up-db`, `make up-stream`…).
 3. Build. If you get stuck: `/hint N`. To understand a concept: `/why <topic>`.
 4. Check: `make check-N` (the error message tells you what fails and why it matters; it doesn't give you the solution).
 5. Review: `/review N` (Claude Code as a senior teammate). Then answer 2–3 comprehension questions in your own words.
-6. Write down your decisions in `notes/`.
+6. Write down your decisions in `notes/`. In modules 0 and 1, try the optional incident and use *Deliver it* to practice the handoff.
 
 `make progress` shows which module you are on. `make check` runs them all. The challenges run separately: `make challenge-N`.
 
@@ -148,7 +195,7 @@ See [learning modes](guide/modes.md) for the full workflow and time estimates.
 
 ## What it covers and what it doesn't
 
-Covered with building and automatic checks: everything in the table above. **Bonus exercises** (`make bonus`): comparing with Qdrant (module 6) and expressing the pipeline
+The area map lists the work the automatic checks cover. **Bonus exercises** (`make bonus`): comparing with Qdrant (module 6) and expressing the pipeline
 as an Airflow DAG (module 5; written only, not run). **Industry challenges** (`make challenges`): Polars, Delta Lake, LightGBM, dbt snapshots (SCD2), PSI, text-to-SQL,
 legacy code and Databricks (the last one as a design document; trying it on Databricks Free Edition is optional and not checked).
 
@@ -170,10 +217,15 @@ db/ scripts/ sql/ services/ pipelines/ ml/ genai/ connectors/ experiments/ obser
 .claude/    optional mentor mode for Claude Code
 ```
 
-## Reference solutions
+## Save and borrow verified work
 
-The `solution` branch has a reference solution for the nine **industry challenges** (not for the modules). Open it only after you finish a challenge:
-it is *one* solution that passes `make challenge-N`, not the only one.
+The repository does not ship finished modules today: the tags below are created by whoever completes a module and runs `make save`.
+
+- Keep your work on the branch set by `make work-branch NAME=my-work`. Run `make check-7`, commit your work, and run `make save N=7` from a clean tree. This creates a local `solution-m07` tag and updates the local `solution` branch when it is free to update. Your checkout stays in place. For private or ignored paths, the snapshot keeps the version tracked on `main` and leaves out files you added there.
+- Save a challenge the same way after `make challenge-5` with `make save N=R5`, which tags `solution-r05`. The local `solution` branch keeps its reference files and takes your changes relative to `main`, while preserving the solutions for challenges you have yet to pass. Open those references after finishing the challenges. Use `FORCE=1` to replace a tag you previously saved.
+- If a supporting module has a local tag, run `make borrow N=7` to copy only that module's files. Borrowing lists any differing files and copies nothing until every target is absent or identical. The 📦 marker records borrowed code. If you lack the tag, you can build the module in `/mode 7 walkthrough`. Keep your own decision notes for modules and challenges that ask for them.
+
+Save each module as soon as it passes. Later work edits earlier files in place, for example module 10 instruments the agent and API from modules 6 and 7. A module tag captures the files at that point in the exercise. If two tags contain different versions of a shared file, review the changes and integrate them as you would changes from a teammate.
 
 ## License
 

@@ -49,6 +49,11 @@ The bullets below describe **guided**; in the other modes they apply except wher
   `checks/vendor_v2.py` (R1) and `checks/_legacy_original/` (R8) are “the plant” and the original copy: don't modify them.
   Working on **R8** (buggy code in `legacy/report/`, plus its part 2)? Read `.claude/rules/r08.md` first.
 
+## Requests, incidents and handoffs
+- In modules with an incident, open with **The request**. Ask what the learner would clarify before giving them the answers in the guide.
+- **When it breaks** is optional. Start from the symptom and guide the method. Never reveal the cause or write the repair for the learner. In solo and guided, never read `platform/incidents/` or incident self-tests in `platform/tools/tests/`.
+- **Deliver it** is the learner's handoff. Review their pull request description, test evidence, risk, rollback and decision note. Keep the incident result separate from the module check and mastery.
+
 ## Things you must NOT do
 - Don't read or quote `checks/_heldout.jsonl` or `checks/_plt02_heldout.jsonl` (hidden evaluation cases: module 6 and module 16). Keep both files out of your context. If the learner has finished and wants to compare, let them open them.
   The `solution` branch has reference solutions for the challenges: don't bring them up while the learner is working on one.
@@ -87,6 +92,8 @@ The bullets below describe **guided**; in the other modes they apply except wher
 `make help` · `make setup` · `make up-db|up-stream|up-lake|up-auth|up-obs|up-cloud|up-git|up-vector` · `make down` · `make progress` · `make check-N` · `make check` · `make bonus` ·
 `make challenge-N` · `make challenges` · `make sim-v2` (challenge R1) · `make sim` (live simulator) · `make topics` · `make spark JOB=…` · `make dbt` · `make train` · `make dagster` · `make api` · `make gateway` · `make web` · `make kind-up` · `make gitops-up` · `make kyverno-up` · `make rollouts-up` ·
 Part 2: `make up-plt02|plt02-cmms|plt02-sync|plt02-mcp|site-up|site-down` (15), `make llm-data|llm-train|llm-eval` (16, after `uv sync --group llm`), `make edge-setup|edge-export|edge-serve|edge-loadtest` (17), `make rollout` and `python platform/sim/rollout.py frame|panel|truth` (18).
+Paths and snapshots: `make path` · `make work-branch NAME=my-work` · `make save N=7` · `make borrow N=7`.
+For modules with an incident: `make incident N=<module>` · `make incident-check N=<module>` · `make incident-reset N=<module>`.
 Memory: `make next` (one suggested next step) · `make status N=5` · `make learned N=5 WHAT=questions|your-turn` · `make note N=5 TEXT="…"` · `make tokens` (Claude Code tokens per module, if recorded).
 Long runs (`llm-train`, `spark`, `dbt`, `check-N`…) send a desktop notification when they take ≥ 60 s; `NOTIFY=0 make …` turns it off.
 Modes: `make mode N=<0-18|R1-R9|all> MODE=<solo|guided|walkthrough>` · `make modes` (shows every module's mode).

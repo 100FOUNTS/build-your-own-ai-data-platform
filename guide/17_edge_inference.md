@@ -6,6 +6,24 @@
 **Hardware:** Apple Silicon with 16 GB recommended for developing. The **target** is the plant's box (module 15, interview): 16 GB RAM, **4 CPU cores, no GPU**, Ubuntu, no internet. You will emulate it on your machine (`-ngl 0 -t 4`, see the task list) and decide for *that* box. Needs the adapter from module 16.
 **Part 2, "The second plant"**: PLT02's data cannot leave the site and its internet is flaky, so the model from module 16 must run **on a machine in the plant**, for 20 people at once.
 
+## The request
+
+> Chat from Avery, shift lead. It answered fast when you showed it to me on the laptop. At handover there
+> are twenty of us and we all start the round at once. IT says we have the box already on the shop floor.
+> Can you tell me how long the crew will actually wait and whether the answers work in the maintenance screen?
+
+1. Which machine should the decision describe?
+2. What has to work besides answering quickly?
+3. What would convince the shift lead that the configuration is ready?
+
+<details><summary>Avery's replies</summary>
+
+Use the plant-box profile in the guide, with CPU only. The caller needs a valid object in the agreed schema.
+Compare both quantizations under the same load of 20 users. Show first-token and end-to-end latency, throughput,
+and quality, and choose against the objectives you wrote down before looking at the results.
+
+</details>
+
 ## What you will build
 ```
 adapter (module 16) → fused HF model → GGUF f16 → Q8_0 and Q4_K_M → llama-server :8090 (JSON-schema constrained)
@@ -87,6 +105,32 @@ The SLO is **yours** (written before you look at the table), but not a joke: the
 The validated reference used an Apple M4 Max with 36 GB RAM, 4 slots, 4 096 total context, 20 users for 30 seconds, and one unmeasured warm-up request. Q8_0 / Q4_K_M GGUF sizes were 639.4 / 396.7 MB. On GPU, TTFT p95 was 41.3 / 37.6 ms and end-to-end p95 145.6 / 133.9 ms; held-out macro-F1 was .7895 / .7573. On the four-thread CPU profile, Q8_0 / Q4_K_M end-to-end p95 was 488.6 / 1002.3 ms. Both met the original SLO; the reference chose Q8_0 for its higher quality and measured CPU latency advantage. These are measurements on one Mac, not plant-box hardware guarantees.
 
 The default latency limits assume an Apple-Silicon GPU; for the CPU-only plant-box profile (or any slower machine) scale the *latency* limits, not the quality limits: `M17_SLO_SCALE=4 make check-17`. `make bonus` runs the gateway check, which needs **no model at all**: it starts your gateway against two stub servers (a fake local model and a fake Ollama) and drives every escalation path.
+
+## When it breaks
+
+Run `make incident N=17`. In `.incidents/m17`, run `uv run python bench.py shift.json`. Compare the overall mean
+with the shift-change p95 and compare completed answers with inference calls. Fix `gateway.py` so the shift
+p95 is at most 600 ms and every request receives one completed answer. Keep the mock server and its capacity.
+The replay uses a simulated clock and needs no model or server binary.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m17.md`.
+Include before and after numbers for the shift p95, deliveries and inference calls, and say why the hourly mean
+missed the problem. From the repo root, run `make incident-check N=17`. `make incident-reset N=17` rebuilds
+the sandbox and keeps your note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to describe the serving change, why it fits the
+box, the measurements behind it, the upgrade risk, and how you would switch back. Record your choice and the trade-off
+in `notes/edge_decision.md`. A reviewer may ask whether both quantizations saw the same requests with the same slot count.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| CPU-only profile on your machine | The site PC running all its normal jobs | Repeat the load with the other jobs active and measure memory as well as latency. |
+| A local GGUF file | A versioned model bundle sent to the site | Record the exact model and runtime build so an operator can restore a previous bundle. |
+| A terminal load test | Traffic sampled from a real shift | Preserve the mix of short and long notes and the timing of bursts when building a replay. |
 
 ## Your turn (walkthrough mode)
 On your own, add per-request completion-token p50 and p95 to the report written by `services/edge/loadtest.py`, using the server's usage counts.

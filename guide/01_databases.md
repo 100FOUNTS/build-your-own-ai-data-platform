@@ -4,6 +4,25 @@
 **Tools:** PostgreSQL, Redis (here **Valkey**, the open fork: same protocol, same clients), SQL.
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 1 <mode>`
 
+## The request
+
+> Maintenance operations lead, first shift. Work orders keep coming in with numbers we can't use. The dashboard also
+> reads the same risk data over and over. Can we give the team one trustworthy place to keep the records and take the
+> load off those repeated reads? You have one working session, access to the local Postgres and Valkey services,
+> and the starter exports. There is no budget for a new service.
+
+1. Which records must the database reject, even when a script writes them?
+2. Which work-order query should stay fast as the table grows?
+3. How stale can cached data be, and what happens when requests arrive together?
+
+<details><summary>Answers from maintenance operations</summary>
+
+Enforce the table rules in the contract below for every writer. The operations team searches by one asset and a date
+range. Cache callers choose the TTL and can invalidate entries. The rate limit is a fixed window per subject and has
+to work when requests arrive at the same time.
+
+</details>
+
 ## What you will build
 The plant's **system of record** in PostgreSQL (assets, work orders, risk scores and alerts), with versioned
 migrations, constraints that make it impossible to store absurd data, a well-thought-out index and a view. Plus a small
@@ -67,6 +86,43 @@ doesn't fail or repeat anything. (Professional extra: store a *checksum* and war
 ## How you will know you are done
 `make check-1` creates a **new, empty** database at test time and applies YOUR migrations and YOUR seeds from scratch. It tests each constraint
 by trying to violate it, checks the execution plan with 120,000 rows, compares your view with an independent computation and puts your rate limiter under 60 threads.
+
+## When it breaks
+
+With Postgres up, run `make incident N=1`. The incident uses the separate `incident_m01` database. Connect to it using
+your local Postgres connection settings and confirm the database name before running SQL. For a separate local
+Postgres instance, set `INCIDENT_DATABASE_URL` to its connection string. The slow query is:
+
+```sql
+SELECT * FROM work_orders
+WHERE asset_id = 'P101' AND opened_at >= '2025-02-01 00:00+00'
+  AND opened_at < '2025-02-02 00:00+00';
+```
+
+Inspect the data and the query plan. Write your repair as ordered `NNN_name.sql` files under
+`.incidents/m01/migrations/`. Keep both original tables and all valid rows. Preserve the original invalid rows
+in `public.work_orders_quarantine` with the work-order columns intact. Apply rules at the database and validate
+them against the remaining rows. Use a normal query plan to check performance.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m01.md`, with concrete
+evidence under each heading. Use read-only queries for diagnosis. `make incident-check N=1` applies the SQL files in
+order and rolls them back if verification fails. After a successful check, add new migrations to make further changes.
+`make incident-reset N=1` rebuilds the incident database and discards the sandbox migrations.
+The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to summarize the schema, why it serves maintenance,
+the evidence from your checks, migration risk, and rollback. In `notes/m01_decisions.md`, explain one trade-off in an
+index, constraint, or cache policy. A reviewer may ask how your rollout handles rows already present when a new rule is added.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Local PostgreSQL and numbered SQL | Managed PostgreSQL and Flyway, Liquibase, or Alembic | Migrations need a lock budget, a recovery plan, and evidence from a production-sized copy. |
+| Valkey on one machine | A managed Redis or Valkey deployment | Latency, memory limits, eviction and failover affect the cache. |
+| `EXPLAIN` on seeded data | Query plans and production query statistics | Skew, contention and data growth can change which plan is cheapest. |
 
 ## Your turn (walkthrough mode)
 On your own, add `tests/test_cache_expiry.py` to prove that `cache_get_or_set` recomputes after its TTL expires.

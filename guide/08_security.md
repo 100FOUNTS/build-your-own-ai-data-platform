@@ -4,6 +4,26 @@
 **Tools:** OAuth 2.0, OIDC, IAM, secrets, auditing, *threat modelling* — **Keycloak** (identity) and **OpenBao** (secrets; the open fork of Vault).
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 8 <mode>`
 
+## The request
+
+> Forwarded email from Priya, who owns plant IT access. “The maintenance lead wants everyone on the
+> dashboard before Monday. She also asked that supervisors keep control of deletes. Please make the
+> API private, though the load balancer team says its health probe can't log in. I can approve changes
+> in the test realm today. The secrets team can give each app an identity but won't hand over an admin token.”
+
+1. What stays public, and which tokens should the API and alert gateway accept?
+2. Who can read, create, or delete records?
+3. What can the application identity do in the secret store, and how do we document the risks that remain?
+
+<details><summary>Priya's reply</summary>
+
+Keep the health endpoints public. For everything protected, validate tokens issued for the API by the plant realm.
+Operators read, engineers can also create work orders and alerts, and admins can delete work orders. Give the API
+an AppRole that reads only its own database secret. Exercise those boundaries and write down the trust boundaries,
+the threats and their controls, and the risks we still carry.
+
+</details>
+
 ## What you will build
 1. **Authentication and authorization** in the API and the gateway: they only accept valid Keycloak JWTs and enforce roles (*operator*, *engineer*, *admin*).
 2. **Secrets management** with OpenBao: the API gets its connection string with a **least-privilege application identity (AppRole)**, with no `DATABASE_URL` in the environment or in the code.
@@ -53,6 +73,40 @@ Environment: `KEYCLOAK_URL` (`http://localhost:8089`), `KEYCLOAK_REALM` (`plant`
 ## How you will know you are done
 `make check-8` starts your API with real authentication against your Keycloak, gets tokens for `ana`/`bruno`/`carla`, **forges fake tokens of four kinds** and one for another audience, checks every permission and the 401/403/404/204 behavior;
 it checks your gateway; runs your `bao_setup.py` twice, logs in with the AppRole and checks least privilege (reading its own: yes; reading someone else's or writing: no); starts the API **without** `DATABASE_URL`; scans the code for credentials; and reviews your STRIDE model.
+
+## When it breaks
+
+Run `make incident N=8`. In `.incidents/m08`, review the access log slice in `access.csv` and run
+`uv run python review.py` with the course's Python environment. It checks the inherited policy in process with
+synthetic sessions and a throwaway signing key. Work on `policy.py` and confirm expected production sessions
+still work after the repair.
+
+Scope the review to successful (2xx) requests to protected production routes in the supplied slice.
+`settings.json` records the production API's expected audience, and `|` separates audiences in the log.
+An affected request succeeded without that audience. Report the IDs of requests, even if two requests
+share a user or session. The export records successful responses and their status codes. It cannot tell
+you what a caller did with a response afterwards.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m08.md`.
+Under **Impact**, include a plain line starting with `Affected request IDs:` followed by the IDs separated
+by commas. Explain the scope of the export and what it tells you. Run `make incident-check N=8` to verify
+the policy and the affected IDs. `make incident-reset N=8` rebuilds the sandbox and keeps the note.
+The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain what access changed, why,
+the tests for allowed and denied requests, the risk to existing clients, and the rollback plan.
+In `notes/m08_decisions.md`, record one choice about an access boundary and the trade-off.
+A reviewer may ask which test proves a signature from the trusted issuer alone is insufficient.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Local keys and an in-process policy check | Identity provider with published signing keys | Confirm each API's token settings with the identity team and test changes while old and new keys overlap. |
+| OpenBao AppRole in a local instance | An app identity issued by the deployment environment | Decide who can create the identity and how the workload receives its credentials at startup. |
+| A small CSV access-log slice | Correlated identity and API records with a retention window | Record time and request IDs, check for gaps in the window, and keep raw tokens out of the evidence. |
 
 ## Your turn (walkthrough mode)
 On your own, add a regression test under `services/api/tests/` for an expired JWT signed by a trusted test key, with the correct issuer and audience.

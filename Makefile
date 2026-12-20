@@ -6,6 +6,9 @@ export PYTHONPATH := $(CURDIR)
 DC = docker compose
 NOTIFY_AFTER = platform/tools/notify_after.sh
 LEARNING = $(UV) run python platform/tools/learning.py
+GIT_WORK = $(UV) run python platform/tools/git_work.py
+CATALOG = $(UV) run python platform/tools/catalog.py
+INCIDENT = $(UV) run python platform/tools/incident.py
 shell_quote = '$(subst ','"'"',$(1))'
 .PHONY: help setup fix-venv up-db up-vector up-stream up-lake up-auth up-obs up-cloud up-git down ps kind-up kind-down gitops-up gitops-push history topics sim spark progress progress-all mode modes next status learned note tokens check bonus challenges challenge-% sim-v2 contract kyverno-up rollouts-up doctor migrate consumer dbt train dagster ingest evals api gateway web up-plt02 plt02-cmms plt02-sync plt02-mcp site-up site-down llm-data llm-train llm-eval edge-setup edge-export edge-serve edge-loadtest rollout
 
@@ -75,9 +78,29 @@ mode:  ## Set a learning mode: make mode N=5 MODE=solo (N=all sets the default)
 	$(UV) run python platform/tools/modes.py set "$(N)" "$(MODE)"
 modes:  ## Show the learning mode for every module and challenge
 	$(UV) run python platform/tools/modes.py show
-.PHONY: agents-md
+.PHONY: agents-md path work-branch save borrow selftest incident incident-check incident-reset capstone capstone-check
 agents-md:  ## Regenerate AGENTS.md and the OpenCode mentor commands
 	$(UV) run python platform/tools/agents_md.py
+path:  ## List roles or choose a path: make path ROLE=data-engineer
+	$(LEARNING) path -- $(call shell_quote,$(ROLE))
+work-branch:  ## Use a personal work branch: make work-branch NAME=my-work
+	$(GIT_WORK) work-branch -- $(call shell_quote,$(NAME))
+save:  ## Save verified work to a local tag: make save N=7
+	$(GIT_WORK) save --force=$(call shell_quote,$(FORCE)) -- $(call shell_quote,$(N))
+borrow:  ## Borrow files from a saved module: make borrow N=7
+	$(GIT_WORK) borrow -- $(call shell_quote,$(N))
+selftest:  ## Run the repository tools' self-tests (incident spoilers in source)
+	$(UV) run pytest platform/tools/tests
+incident:  ## Start an optional incident: make incident N=0
+	$(INCIDENT) start -- $(call shell_quote,$(N))
+incident-check:  ## Check an incident repair and note: make incident-check N=0
+	$(INCIDENT) check -- $(call shell_quote,$(N))
+incident-reset:  ## Reset the sandbox: make incident-reset N=0
+	$(INCIDENT) reset -- $(call shell_quote,$(N))
+capstone:  ## Area capstone: make capstone AREA=data (no AREA lists them)
+	$(UV) run python platform/tools/capstone.py $(if $(AREA),start $(call shell_quote,$(AREA)),list)
+capstone-check:  ## Check a capstone handoff: make capstone-check AREA=data (RUN=1 also runs its evidence commands)
+	$(UV) run python platform/tools/capstone.py check $(call shell_quote,$(AREA)) $(if $(RUN),--run)
 next:  ## Suggest the next learning step
 	$(LEARNING) next
 status:  ## Show progress for an exercise (make status N=5)
@@ -91,14 +114,16 @@ tokens:  ## Show Claude Code token usage per exercise
 progress-all:
 	$(NOTIFY_AFTER) progress-all -- $(UV) run python platform/tools/progress.py --all
 check-%:  ## Check one module: make check-3
-	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run pytest checks/test_m$$(printf '%02d' $(call shell_quote,$*))_*.py; \
+	file=$$($(CATALOG) -- $(call shell_quote,$*)) || exit $$?; \
+	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run pytest "$$file"; \
 	rc=$$?; $(LEARNING) record-check $(call shell_quote,$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 check:  ## All checks (modules you haven't built yet fail with a clear message)
 	$(UV) run pytest checks
 bonus:  ## Optional extra exercises
 	$(UV) run pytest checks -m bonus
 challenge-%:  ## Check one industry challenge: make challenge-3  (guide/challenges/)
-	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(UV) run pytest checks/test_r$$(printf '%02d' $(call shell_quote,$*))_*.py -m challenge -s; \
+	file=$$($(CATALOG) -- $(call shell_quote,R$*)) || exit $$?; \
+	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(UV) run pytest "$$file" -m challenge -s; \
 	rc=$$?; $(LEARNING) record-check $(call shell_quote,R$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 challenges:  ## All industry challenges
 	$(UV) run pytest checks/test_r*.py -m challenge

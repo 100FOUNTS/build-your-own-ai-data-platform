@@ -4,6 +4,25 @@
 **Tools:** Python (uv, ruff, pytest), SQL, Git/GitHub, Linux (shell).
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 0 <mode>`
 
+## The request
+
+> Maintenance engineering lead, Monday morning. We have a new reliability repository and two teammates joining this week.
+> Please make it easy for them to find what changed and tell whether their machines are ready. We also need a first pass
+> at the work-order questions before Friday's planning meeting. You have half a day, the starter repository and its CSVs.
+> Ask before assuming you can change any shared tooling.
+
+1. Where should reviewed changes land while you are learning?
+2. What should the readiness check do when one tool is missing?
+3. What data should the first work-order queries use?
+
+<details><summary>Answers from the engineering lead</summary>
+
+Use your personal work branch. Integrate small feature branches with merge commits so the review history stays visible.
+The readiness script must show which tools are missing and return a failing exit code. Use the provided asset and work-order
+CSVs and the five outputs in the task below. The starter history stays tracked.
+
+</details>
+
 ## What you will build
 Not platform code: the project's **habits**. A Git history people can read, a hook that stops you from
 pushing unformatted code, an environment diagnosis script, tests from day one and five warm-up SQL queries.
@@ -16,7 +35,7 @@ review, whether someone new can get started in 10 minutes, and whether there are
 | Habit | What it prevents |
 |---|---|
 | Small commits with standard messages (*Conventional Commits*) | An unreadable history; hand-written changelogs |
-| Branches + *merge* | Half-done work on `main`; no way to revert a single feature |
+| Branches + *merge* | Half-done work on the integration branch; no way to revert a single feature |
 | A `pre-commit` hook with ruff | Formatting debates in every review; silly CI failures |
 | `scripts/doctor.sh` | “It works on my machine” and a morning lost installing things |
 | Tests from the start | Fear of touching the code |
@@ -30,8 +49,11 @@ review, whether someone new can get started in 10 minutes, and whether there are
 - **Window functions** (`LAG`, `ROW_NUMBER`) and the **anti-join**: two SQL tools you will use constantly.
 
 ## Your task
-1. **Git**: `git init -b main` (if you haven't). Create at least **6 commits** with Conventional Commits, building at least two
-   features on **branches** (`git switch -c feat/doctor`) that you integrate with `git merge --no-ff`.
+1. **Git**: use `make work-branch NAME=my-work` after cloning. The check reads that branch when configured.
+   In a fresh repository, initialize `main` with `git init -b main` and make your first commit before creating a personal
+   branch. Without a work branch, the check reads `main`. Create at least **6 commits** with Conventional Commits.
+   Build at least two features on **branches** (`git switch -c feat/doctor`) and merge each back into your
+   integration branch with `git merge --no-ff`.
 2. **`.gitignore`**: it must cover `.venv`, `node_modules`, `data/`, `.env` (and later `.secrets.local`).
 3. **Hook**: create `.githooks/pre-commit` (executable) that runs `ruff format --check` and `ruff check`; turn it on with
    `git config core.hooksPath .githooks`. Test it: break the formatting on purpose and check that the commit is rejected.
@@ -55,6 +77,33 @@ review, whether someone new can get started in 10 minutes, and whether there are
 `make check-0` reviews your Git history, the `.gitignore`, the hook, ruff, your tests, the real behavior of `doctor.sh`
 (it even runs it with an empty `PATH` to see whether it *really* detects missing tools) and compares your five queries with an
 independent computation in pandas.
+
+## When it breaks
+
+Run `make incident N=0` to get a report from dispatch and a small inherited repository at `.incidents/m00/repo`.
+Inside that repository, run `python reproduce.py` with Python 3.12. Use the symptom to find the first bad commit.
+`git bisect` can help. Fix it with a revert or a new commit, and commit a pytest regression test that fails on the
+incident version and passes after your repair. Keep the inherited history intact.
+
+In `notes/incident_m00.md`, write five headings named **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention**.
+Describe what you observed under each and include the culprit commit hash in **Root cause**.
+Run `make incident-check N=0` from the course repository. `make incident-reset N=0` rebuilds the sandbox and discards
+its changes. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to say what changed, why, how you tested it,
+what could go wrong, and how you would roll back. In `notes/m00_decisions.md`, record one choice about Git workflow
+or the readiness script and the trade-off you accepted. A reviewer may ask how you proved the readiness script
+fails when a required tool is missing.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Feature branches and a personal work branch | Reviewed pull requests and protected integration branches | A teammate reviews the diff and CI gates the merge. |
+| Local ruff hook and pytest | Shared CI with lint and test jobs | The same checks run even if a local hook is missing. |
+| `doctor.sh` | Onboarding scripts or a managed development environment | Teams pin versions and verify access to shared services. |
 
 ## Your turn (walkthrough mode)
 On your own, add a final passed/failed tool count to `scripts/doctor.sh`, keeping its existing exit-code behavior.

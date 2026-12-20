@@ -6,22 +6,11 @@ import argparse
 import json
 from pathlib import Path
 
+from catalog import KEYS
+from catalog import exercise_key as _key
+
 MODES = ("solo", "guided", "walkthrough")
-KEYS = tuple(str(n) for n in range(19)) + tuple(f"R{n}" for n in range(1, 10))
 MODES_FILE = Path(__file__).resolve().parents[2] / "modes.json"
-
-
-def _key(key: str | int, *, allow_all: bool = False) -> str:
-    value = str(key).strip().upper()
-    if allow_all and value == "ALL":
-        return "all"
-    prefix = "R" if value.startswith("R") else ""
-    number = value[1:] if prefix else value
-    if number.isascii() and number.isdecimal():
-        normalized = f"{prefix}{int(number)}"
-        if normalized in KEYS:
-            return normalized
-    raise ValueError(f"Invalid key {key!r}: use 0–18 or R1–R9" + (", or all." if allow_all else "."))
 
 
 def _mode(mode: str) -> str:

@@ -8,3 +8,8 @@ __pycache__/
 .tools/
 models/
 ml/notes_llm/artifacts/
+# Local learning state and incident sandboxes
+/learning.json
+/modes.json
+/.incidents/
+/notes/incident_m*.md

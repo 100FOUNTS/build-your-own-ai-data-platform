@@ -6,6 +6,26 @@
 **What you practice:** experimental design, power, difference-in-differences under staggered adoption, event studies and placebo tests, bootstrap uncertainty, a decision memo.
 **Part 2, "The second plant":** the platform now serves more than one plant (PLT01, PLT02, …). This module answers the question every plant asks next: *did the new policy work?* It is a **fleet-wide rollout**: it runs on a simulated fleet of the company's pump lines, not on PLT02's 12 pumps (module 15) and not on the PLT01 data.
 
+## The request
+
+> Email from Imani, maintenance director. Finance needs a reason to fund the alert policy across the fleet.
+> The slide from the first site says repairs got faster, but the plant managers want to know if their lines
+> will spend fewer hours down. Training has to move in batches, so there will be no single switch-on date.
+> I have one page in the budget pack for the evidence and the decision.
+
+1. Which outcome goes in the budget recommendation?
+2. What can be assigned together, and who can serve as a comparison?
+3. When do we agree on what result would justify rolling out?
+
+<details><summary>Imani's reply before the design review</summary>
+
+Use downtime hours per pump-week. Assign at the line level because crews train together. Use lines whose
+pumps are still untreated when you measure each cohort. Write the analysis plan and decision rule before
+seeing the results. The memo should explain the estimate, its uncertainty, and whether to roll out, extend,
+or stop.
+
+</details>
+
 ## What you will build
 The client (Marta's boss, who signs the budget) says: *"Prove that the new alert policy reduces repair time and downtime across our plants."* The simulated fleet has **96 pump lines of 4 pumps**
 (384 pumps, spread over the company's plants, ids `FLEET-L01…`) and 48 weeks of time. Nobody will switch the policy on for everyone on the same day: crews have to be trained, so each **line** adopts it in some week, one
@@ -147,6 +167,35 @@ Then it generates a **noise-free staggered panel** with the simulator and runs y
 your placebo leads must be exactly 0, and the **naive TWFE** you report must equal the check's own TWFE and sit well away from the truth on that panel, with negative weights. Finally it generates **three noisy panels** from *your* design
 and runs your `analyze` with a smaller bootstrap: your 95 % interval must cover the true ATT in at least two of the three, have a plausible width, the event study must follow the true dynamics and the placebo leads must be quiet.
 It also checks that your code does not read the truth, that the pre-registered plan and the memo exist with the required sections, that the memo quotes your own `result.json` and that its decision does not contradict your interval.
+
+## When it breaks
+
+Run `make incident N=18`. In `.incidents/m18`, read `slide.txt` and `protocol.txt`, then run
+`uv run python report.py assignment.csv downtime.csv`. Reconcile the report counts with the signed assignment
+and the counter records. Repair the report and keep its JSON shape. Recompute the arm counts, mean hours per
+station and signed percentage reduction using the comparison the protocol specifies. These packing stations
+are a separate toy trial.
+
+In `notes/incident_m18.md`, write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention**. Under
+**Impact**, write `Claim: keep` or `Claim: withdraw` and explain your verdict. Include both denominators and the
+corrected comparison. Explain what this trial can support in a rollout decision. From the repo root, run
+`make incident-check N=18`. `make incident-reset N=18` rebuilds the sandbox and keeps your note.
+The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain the design and analysis change,
+why it matches the question, the verification runs, the risk of a wrong decision, and how to withdraw or replace
+a published result. Record one design trade-off in `notes/m18_analysis_plan.md` before seeing the results.
+A reviewer may ask which lines supply comparisons for the last week in your reported effect.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Seeded assignment JSON | A signed assignment export sent to site leads | Keep the original roster and reconcile it with the analysis before looking at the effect. |
+| One local analysis command | A scheduled report backed by a data warehouse | Pin the input snapshot so a corrected work-order record can be traced to a specific report revision. |
+| A decision memo in the repo | A budget decision and a release gate | State who can approve the next cohort and which evidence they must see before doing so. |
 
 ## Your turn (walkthrough mode)
 On your own, extend `experiments/analyze.py` to report the minimum eligible comparison-pump count across the cohort-time cells contributing to each event time, using only the panel and design.

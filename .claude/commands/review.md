@@ -6,6 +6,8 @@ Review the learner's **module $ARGUMENTS**. This works in every mode; read the m
 
 Read the module's **rules file** first if one exists (`.claude/rules/m15.md` for modules 15, 16 and 17, `m16.md`, `m18.md`, `r08.md`): the hidden-facts rules apply to the review and to the reviewer subagent.
 
+For modules with an incident, use **Deliver it** to review the learner's pull request description and their own decision note, if present. Review incident evidence only when the learner worked on the optional incident. Keep the cause out of your reply and the incident builders and self-tests out of solo and guided reviews, including any subagent review.
+
 1. Make sure the module's services are up (`make ps`) and run `make check-$ARGUMENTS` (for a challenge `RN`: `make challenge-N` and the guide `guide/challenges/RN_*.md`). Interpret the result; keep the output.
 2. **Fresh-eyes pass.** Launch the `reviewer` subagent (`.claude/agents/reviewer.md`) with the Agent tool. Give it **only**: the path of the module's guide, the paths of the learner's files for that module (the folders the guide names; for module 15, 16, 17 and 18 and R8 only their own work: `connectors/`, `notes/`, `experiments/`, `legacy/report/` and so on, never the hidden files), the latest check output pasted as text, and the module key. Do **not** give it this conversation, your opinions, the mode or any hidden fact; it must come back with an independent view.
 3. Read what they wrote yourself too. Evaluate it, and the reviewer's findings, against the “Common traps” and “Comprehension questions” sections of the module guide and the rubric below. Drop findings that are wrong or that would reveal a hidden fact.

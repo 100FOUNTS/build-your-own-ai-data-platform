@@ -4,6 +4,28 @@
 **Tools:** OpenTelemetry (including its **GenAI semantic conventions**), Prometheus (recording rules, `promtool`), Grafana (plus **Loki** and **Tempo**, the open alternatives for logs and traces).
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 10 <mode>`
 
+## The request
+
+> **Support chat, Leena, on-call for the planning API**
+>
+> The planners say the risk screen is slow. The API dashboard says everything is green. They can give me
+> approximate times, but the assistant team won't let us copy questions into logs. I need us to agree on
+> what counts as a good risk request before next week's on-call handover. We have the local stack this week
+> and no budget for another monitoring service.
+
+1. Which requests count toward the promise, and when does a response count as good?
+2. What should wake someone up, and what can wait for a ticket?
+3. What evidence can we keep when the assistant is slow?
+
+<details><summary>Leena's replies in the thread</summary>
+
+Measure the plant API's risk route. Aim for 99% good over 30 days. A response is good within 500 ms if
+the server didn't return 5xx. Use the fast and slow burn thresholds in the contract, with both windows
+agreeing in each case. Keep the model, token counts, tool and retrieval timings in the trace. Leave
+questions, search text and tool arguments out of telemetry.
+
+</details>
+
 ## What you will build
 The ability to **understand what is happening inside your system from the outside**:
 1. **Instrumentation** of the API with OpenTelemetry: traces (including the database and Redis), HTTP metrics and logs with `trace_id`.
@@ -105,6 +127,44 @@ and then reads the trace back from the Tempo HTTP API: one root span, model-call
 
 For the SLO, it feeds `promtool test rules` with **synthetic series it generates** (20 % failures, 20 % slow answers, a healthy week, an 8 % leak, a spike that recovered, a blip that just started; plus noise from another route and another service) and asserts what your SLI computes and which alerts fire and which don't.
 Finally it checks that your SLI expression returns a sensible value on the live metrics of your API. It does not check that you chose a *good* SLO: that is the comprehension questions.
+
+## When it breaks
+
+Run `make incident N=10`. Read `shift.log` in `.incidents/m10` and replay the shift with
+`promtool test rules replay.yml` from that folder. The replay expects a page and shows what the inherited
+rules actually did. Edit the sandbox's `rules.yml` to meet the paging policy in the handoff.
+
+If you don't have a local `promtool`, run these commands from the course repository to use the same
+Prometheus image as Compose:
+
+```bash
+image=$(docker compose --profile obs config --images prometheus)
+docker pull "$image"
+docker run --rm --entrypoint /bin/promtool \
+  --mount "type=bind,source=$PWD/.incidents/m10,target=/incident,readonly" \
+  -w /incident "$image" test rules replay.yml
+```
+
+In `notes/incident_m10.md`, write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention**.
+Use the shift times and replay output to explain when a page should have arrived and how you checked for
+false pages. Run `make incident-check N=10`. The check replays other traffic patterns. If you need to
+start over, `make incident-reset N=10` restores the sandbox and keeps the note.
+The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain what changed and why,
+with a trace, a dashboard result, alert test evidence, the risk of the change and how to roll it back.
+In `notes/m10_decisions.md`, record one reliability or instrumentation trade-off. A reviewer may ask
+how you tell the difference between an idle route and a route that serves only errors.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Synthetic counters in `promtool` | Rule tests plus a replay of an old incident | A rule review can check what would have paged and at what time. |
+| One app with an OTLP endpoint | Instrumented services owned by several teams | Pin library versions and check that traces still join after a service upgrade. |
+| Dashboard provisioned from local files | Versioned dashboards shared by service owners | Keep a dashboard link in the handoff so the reviewer can inspect the same signal. |
 
 ## Your turn (walkthrough mode)
 On your own, add a provisioned Grafana panel in `observability/grafana/` showing `1 - sli:risk_bad_ratio:rate5m` as the five-minute good-request share.
