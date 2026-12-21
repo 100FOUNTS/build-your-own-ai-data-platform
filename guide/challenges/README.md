@@ -19,38 +19,20 @@ Only R8 hands you code, because the challenge is precisely inheriting it.
 | [R8](R8_legacy_code.md) Legacy code | M14 | Find the bugs in a report that “always worked”, regression tests, a postmortem and a coding agent you supervise | pandas, pytest | 4–5 | none | `make challenge-8` |
 | [R9](R9_databricks.md) Take it to Databricks | M3, M14 | A mapping table, what doesn't carry over, costs, a migration plan and a recommendation | Databricks (Free Edition optional) | 3–4 | none | `make challenge-9` |
 | [R11](R11_model_gateway.md) One gateway for every model | M6 | Small-first routing, per-team budgets and rate limits, fallback, isolated exact caching and streaming | LiteLLM, Postgres, Valkey | 5–7 | Docker Compose | `make challenge-11` |
+| [R12](R12_preferences.md) Teach preferences, then prove it | M16 | Audit preferences, compare base, SFT and DPO, and make a release call with paired uncertainty and regression checks | PyTorch, TRL, PEFT | 5–7 | none | `make challenge-12` |
+| [R13](R13_many_processes.md) Serve many, train across processes | M17 | Measure batching, slots and prefix reuse against an SLO, then resume a CPU DDP job after losing a rank | llama.cpp, httpx, PyTorch, Gloo | 6–8 | llama-server for measurements | `make challenge-13` |
 | [R14](R14_seal_vision.md) See the defect at the edge | M17 | Train and quantize a seal inspector, measure shifts and review, verify packages and roll back offline | PyTorch, ONNX Runtime, Docker Compose | 5–7 | none (one-shot container) | `make challenge-14` |
 | [R15](R15_architecture.md) The architecture on one table | M14 | Requirements linked to C4 and tests, three options, a cost model and a decision meeting | Python, Mermaid, Node.js | 5–7 | none | `make challenge-15` |
 
-`make challenges` runs all challenge checks. They are optional and separate from `make check` and `make progress`.
-`make challenges` runs the main challenge checks. R5 part 3 is optional and runs separately with `make challenge-5-bonus`. The challenges are not part of `make check` or `make progress`: they are optional.
-
-For additional independent practice in industrial control, use this module.
-
-| Module | What you build | Services | Check |
-|---|---|---|---|
-| [M20](../20_process_control.md) Control: from PID to MPC | System identification, PID, constrained MPC and supervisor fallback | none | `make check-20` |
+**Total ≈ 58–78 hours.** `make challenges` runs the main challenge checks. R5 part 3 is optional and runs separately with `make challenge-5-bonus`. The challenges are not part of `make check` or `make progress`: they are optional.
 
 ## In what order
-- Each challenge comes **after** its module (R1 after 2, R2–R4 after 3, R5–R6 after 4, R7 after 6, R8 whenever you like, R9 at the end).
-- The R2, R3, R5, R6 and R7 checks build their own input data (like the module 4 check): they don't depend on your earlier modules being perfect.
-  R1 uses your module 2 consumer and R4 your module 3 dbt project, because they extend them.
-- Do R12 after 16 and R13 after 17. Both checks use their own inputs and run without any model weights.
-- By role (see [`../role_paths.md`](../role_paths.md)): **data** R1 · R2 · R3 · R4 · R8 · R9 · **ML/AI** R5 · R6 · R7 · R8 · **backend/platform** R1 · R7 · R8.
-- Each challenge comes **after** its module (R1 after 2, R2–R4 after 3, R5–R6 after 4, R7 and R11 after 6, R8 and R15 after 14, R14 after 17, R9 at the end).
-- The R2, R3, R5, R6, R7 and R14 checks build their own input data (like the module 4 check): they don't depend on your earlier modules being perfect.
+- Each challenge comes **after** its module: R1 after 2; R2, R3 and R4 after 3; R5 and R6 after 4; R7 and R11 after 6; R8 and R15 after 14; R12 after 16; R13 and R14 after 17; R9 at the end.
+- The R2, R3, R5, R6, R7, R12, R13 and R14 checks build their own input data (like the module 4 check): they don't depend on your earlier modules being perfect. R12 and R13 run without any model weights.
   R1 uses your module 2 consumer, R4 your module 3 dbt project, and R11 your module 6 RAG entry point.
-- By role (see [`../role_paths.md`](../role_paths.md)): **data** R1 · R2 · R3 · R4 · R8 · R9 · **ML/AI** R5 · R6 · R7 · R11 · R8 · **backend/platform** R1 · R7 · R11 · R8 · **edge** R14 · **solutions architecture** R15.
+- By role (see [`../role_paths.md`](../role_paths.md)): **data** R1 · R2 · R3 · R4 · R8 · R9 · **ML/AI** R5 · R6 · R7 · R11 · R12 · R8 · **backend/platform** R1 · R7 · R11 · R13 · R8 · **edge** R13 · R14 · **solutions architecture** R15.
 
-For PLC data, MQTT replay and a historian, see [module 19](../19_plant_floor.md) in the main path.
-
-## Related module
-
-| Module | After | What you practice |
-|---|---|---|
-| [21 — Durable agents](../21_durable_agents.md) | M1 and M15 | Continue from R7's bounded model calls to a draft that waits for human approval and survives worker restarts. |
-| [R12](R12_preferences.md) Teach preferences, then prove it | M16 | Audit preferences, compare base, SFT and DPO, and make a release call with paired uncertainty and regression checks | PyTorch, TRL, PEFT | 5–7 | none | `make challenge-12` |
-| [R13](R13_many_processes.md) Serve many, train across processes | M17 | Measure batching, slots and prefix reuse against an SLO, then resume a CPU DDP job after losing a rank | llama.cpp, httpx, PyTorch, Gloo | 6–8 | llama-server for measurements | `make challenge-13` |
+Plant-floor data, process control and durable agents are full modules in the main path, not challenges: [19](../19_plant_floor.md), [20](../20_process_control.md) and [21](../21_durable_agents.md).
 
 ## How to work
 Challenges use the same three modes as modules: **solo**, **guided** (default) and **walkthrough**.

@@ -68,6 +68,7 @@ def main() -> None:
     preferences = load_modes()
     modes = {str(n): preferences["modules"].get(str(n), preferences["default"]) for n in MODULES}
     available = {}
+    unavailable = state.get("preflight", {})
     for n, exercise in MODULES.items():
         key = str(n)
         file = exercise.check
@@ -78,6 +79,13 @@ def main() -> None:
         incident_result = (module.get("incident") or {}).get("result")
         incident = f" 🔧 {incident_result}" if incident_result else ""
         row = f"Module {n:>2}  {exercise.name:<22} [{mode}]{token_label(module)}{incident}"
+        essential = (module.get("essential_check") or {}).get("result")
+        if essential:
+            row += f" · Essential: {essential}"
+        if key in unavailable:
+            label = module_status(module, mode)
+            print(f"  {label}  {row} · not available here: {'; '.join(unavailable[key])}")
+            continue
         if module.get("borrowed"):
             print(f"  📦  {row} borrowed")
             continue
@@ -97,7 +105,7 @@ def main() -> None:
         else:
             t0 = time.time()
             result = subprocess.run(
-                [sys.executable, "-m", "pytest", f"checks/{file}", "-q", "-p", "no:warnings", "--tb=no"],
+                [sys.executable, str(ROOT / "platform/tools/check_run.py"), key, "--quiet"],
                 cwd=ROOT,
                 env=env,
                 capture_output=True,
@@ -105,7 +113,6 @@ def main() -> None:
                 check=False,
             )
             status = "pass" if result.returncode == 0 else "fail"
-            learning.record_check(n, status)
             module = {**module, "check": {"result": status}}
             modules[key] = module
             print(f"  {module_status(module, mode)}  {row} ({time.time() - t0:4.0f} s)")

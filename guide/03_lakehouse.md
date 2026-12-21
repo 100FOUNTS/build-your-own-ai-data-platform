@@ -87,6 +87,14 @@ Table `lake.<ns>.readings`: `msg_id string, asset_id string, plant string, ts ti
 5. **dbt**: write `dbt_project.yml` and `profiles.yml` (extensions `httpfs`, `iceberg`, `postgres`; `ATTACH` both), the two models, `schema.yml` with tests and a singular test of the grain.
 6. Compare your features with your own pandas computation for **one** asset and **one** week. If they don't match, that is where the learning is.
 
+## Essential path
+
+Allow 2–3 hours. Start the lake and streaming services with `make up-lake up-stream` and do the batch backfill in step 2.
+Load the 90 days into the Iceberg `readings` table with the agreed columns and day partition. Run it
+twice and confirm the second run leaves the row count unchanged. Run `make check-3 DEPTH=essential`.
+The check uses Spark and the lake services. It does not need the Kafka consumer, streaming job,
+Postgres seeds, or the dbt silver and gold models. Those are part of the full check.
+
 ## How you will know you are done
 `make check-3` runs your Spark jobs in a temporary namespace (backfill twice; streaming with 3,120 messages of which 3,000 are unique, again, and then with more messages), counts rows with PyIceberg and checks the partitioning. Then it runs your `dbt build`
 against that namespace and a temporary Postgres database and compares **all** your gold columns with the independent computation.

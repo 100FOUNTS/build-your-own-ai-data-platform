@@ -52,7 +52,15 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-timeout>=2.3", "ruff>=0.7", "mypy>=1.13"]
+dev = ["pytest>=8", "pytest-timeout>=2.3", "ruff>=0.7", "mypy>=1.13", "markdown-it-py==4.2.0"]
+# Lightweight dependencies imported by maintainer self-tests without the full project.
+repo-ci = [
+    "confluent-kafka==2.16.0",
+    "httpx==0.28.1",
+    "numpy==2.5.4",
+    "psycopg[binary]==3.3.6",
+    "pyyaml==6.0.3",
+]
 notebooks = ["jupyterlab>=4.2", "matplotlib>=3.9", "ipykernel>=6.29"]
 # Module 20 also runs with just the dev and control groups.
 control = ["control==0.10.2", "casadi==3.8.2", "numpy==2.5.4"]

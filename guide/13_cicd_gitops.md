@@ -133,6 +133,16 @@ Argo CD delivers it: an `Application` in `deploy/argocd/` (for instance `applica
 14. **The canary through Argo CD**: add the second `Application` (its own namespace), `make gitops-push`, and watch Argo create the Rollout. Remember Argo prunes what is not in Git: you do not run the Rollout by hand any more.
 15. **Catalog**: describe your system the way the platform team would. Draw the dependency graph in `notes/` and compare it with your YAML.
 
+## Essential path
+
+Allow 2–3 hours. Write `.github/workflows/ci.yml` from the CI contract. Set the feedback triggers,
+read-only permissions, cancellation, job timeouts, caching and action pins. Wire the lint and test jobs
+and the three-service image build matrix so the build waits for the checks. Add the other job definitions
+from the contract as you lay out the pipeline. Run `make check-13 DEPTH=essential` to check the workflow
+structure without starting Docker or a cluster. The Essential check does not execute the workflow.
+Finishing the scans, signing and verifying images, GitOps, admission, canary rollback and Backstage
+belongs to the full check.
+
 ## How you will know you are done
 `make check-13` validates your workflow (security and structure rules, SHA pinning, the supply-chain and code-scan jobs, **actionlint** and `act -l`), that **no private key is in the repository**, your catalog (schema and references), your `Application`, your Kyverno policy (scope, mode, key) and your canary manifests (steps, services, analysis, hardening).
 

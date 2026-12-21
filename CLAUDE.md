@@ -84,6 +84,8 @@ The bullets below describe **guided**; in the other modes they apply except wher
 | OT lab (module 19) | `make up-ot` starts the PLC, DMZ broker and TimescaleDB on internal networks. `make ot-up` adds the learner's services. |
 | Preference tuning (R12) / serving capacity and CPU DDP (R13) | No service for either check. Use `uv sync --group llm --group dpo` for R12 training and llama-server on loopback for R13 measurements. The optional `local-ml` Docker profile is a CPU fallback with a 6 GB limit. |
 
+- `make preflight` diagnoses local tools and services before a module (use `N=7` to limit scope).
+  `make progress` reads the last availability report. Re-run preflight after changing the setup.
 - Docker: ≥ 12 GB recommended. With less, one module at a time (`make down` between modules).
 - Python 3.12 with `uv`; code is imported with `PYTHONPATH` = repo root (the Makefile sets it). `No module named …` after `uv sync` on macOS → `make fix-venv`.
 - DuckDB allows **a single writer**. `TIMESTAMPTZ` is read in the system time zone: set `TimeZone=UTC`.

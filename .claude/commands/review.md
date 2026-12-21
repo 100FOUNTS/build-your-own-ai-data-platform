@@ -45,3 +45,7 @@ Challenges — **R1** translation at the boundary, declared (not guessed) versio
 **R13** comparable cache and slot runs, a capacity plan with headroom and error accounting, one sample per epoch, worker loss and exact resume, justified DDP versus FSDP trade-offs.
 **R14** validation cost, model equivalence and shift evidence, genuine INT8, timed single frames, abstention, verified offline rollback ·
 **R15** unresolved brief questions, requirements traced to both diagrams and tests, comparable costs, real alternatives including no AI, regulatory dates to verify, owned rollout and exit. The check covers structure and arithmetic. A human judges the dossier and script.
+
+For modules 3, 6, 10 and 13, ask which depth the learner is reviewing. Read the Essential path for that
+depth and give feedback on its slice. An Essential pass recorded in `make status N=N` is separate from a
+passing full check. Use the full rubric and mastery criteria for Complete.

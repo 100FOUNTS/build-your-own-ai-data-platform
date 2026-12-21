@@ -10,7 +10,8 @@ LOCAL_ML_RUN = $(DC) --profile local-ml run --rm --user "$$(id -u):$$(id -g)" lo
 NOTIFY_AFTER = platform/tools/notify_after.sh
 LEARNING = $(UV) run python platform/tools/learning.py
 GIT_WORK = $(UV) run python platform/tools/git_work.py
-CATALOG = $(UV) run python platform/tools/catalog.py
+CHECK_RUN = $(UV) run python platform/tools/check_run.py
+DEPTH ?= complete
 INCIDENT = $(UV) run python platform/tools/incident.py
 shell_quote = '$(subst ','"'"',$(1))'
 .PHONY: help setup fix-venv up-db up-vector up-stream up-lake up-auth up-obs up-cloud up-git down ps kind-up kind-down gitops-up gitops-push history topics sim spark progress progress-all mode modes next status learned note tokens check bonus challenges challenge-% sim-v2 contract kyverno-up rollouts-up doctor migrate consumer dbt train dagster ingest evals api gateway web up-plt02 plt02-cmms plt02-sync plt02-mcp site-up site-down llm-data llm-train llm-eval edge-setup edge-export edge-serve edge-loadtest rollout
@@ -111,9 +112,15 @@ mode:  ## Set a learning mode: make mode N=5 MODE=solo (N=all sets the default)
 	$(UV) run python platform/tools/modes.py set "$(N)" "$(MODE)"
 modes:  ## Show the learning mode for every module and challenge
 	$(UV) run python platform/tools/modes.py show
-.PHONY: agents-md path work-branch save borrow selftest incident incident-check incident-reset capstone capstone-check
+.PHONY: agents-md preflight gaps clear-failures path work-branch save borrow selftest incident incident-check incident-reset capstone capstone-check
 agents-md:  ## Regenerate AGENTS.md and the OpenCode mentor commands
 	$(UV) run python platform/tools/agents_md.py
+preflight:  ## Check this machine (make preflight N=7 limits it to one module)
+	python3 platform/tools/preflight.py -- $(call shell_quote,$(N))
+gaps:  ## See what is left for a role: make gaps ROLE=industrial-ai
+	$(UV) run python platform/tools/gaps.py -- $(call shell_quote,$(ROLE))
+clear-failures:  ## Clear local failed-test counts (N=6 for one module, default all)
+	$(LEARNING) clear-failures -- $(call shell_quote,$(or $(N),all))
 path:  ## List roles or choose a path: make path ROLE=data-engineer
 	$(LEARNING) path -- $(call shell_quote,$(ROLE))
 work-branch:  ## Use a personal work branch: make work-branch NAME=my-work
@@ -150,12 +157,10 @@ check-19:  ## Module 19: check an isolated copy of your OT lab
 	$(NOTIFY_AFTER) check-19 -- $(OT_UV) pytest checks/test_m19_plant_floor.py; \
 	rc=$$?; $(OT_UV) python platform/tools/learning.py record-check 19 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 
-check-%:  ## Check one module: make check-3
-	file=$$($(CATALOG) -- $(call shell_quote,$*)) || exit $$?; \
-	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run $(if $(filter 20,$*),--group control) pytest "$$file"; \
-	rc=$$?; $(LEARNING) record-check $(call shell_quote,$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+check-%:  ## Check one module: make check-3 (DEPTH=essential where offered)
+	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run $(if $(filter 20,$*),--group control) python platform/tools/check_run.py --depth=$(call shell_quote,$(DEPTH)) -- $(call shell_quote,$*)
 check:  ## All checks (modules you haven't built yet fail with a clear message)
-	$(UV) run --group ot pytest checks
+	$(UV) run --group ot --group control python platform/tools/check_run.py all --depth=$(call shell_quote,$(DEPTH))
 bonus:  ## Optional extra exercises
 	$(UV) run pytest checks -m bonus
 .PHONY: challenge-5-bonus challenge-14 challenge-14-native architecture-tools challenge-15
@@ -172,14 +177,10 @@ challenge-15:  ## Challenge R15: check the architecture dossier locally
 	$(UV) run --frozen --isolated --only-group dev pytest checks/test_r15_architecture.py -m challenge -s; \
 	rc=$$?; $(UV) run --no-project python platform/tools/learning.py record-check R15 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 challenge-%:  ## Check one industry challenge: make challenge-3  (guide/challenges/)
-	file=$$($(CATALOG) -- $(call shell_quote,R$*)) || exit $$?; \
-	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(UV) run pytest "$$file" -m challenge -s; \
-	rc=$$?; $(LEARNING) record-check $(call shell_quote,R$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(CHECK_RUN) -- $(call shell_quote,R$*)
 challenges:  ## All industry challenges
 	rc=0; $(UV) run pytest $(filter-out checks/test_r14_seal_vision.py checks/test_r15_architecture.py,$(wildcard checks/test_r*.py)) -m challenge || rc=1; \
 	$(MAKE) challenge-14 || rc=1; $(MAKE) challenge-15 || rc=1; exit $$rc
-
-	$(UV) run pytest checks/test_r*.py -m challenge
 .PHONY: local-ml-build challenge-12-cpu challenge-13-cpu
 local-ml-build:  ## Build the CPU fallback for challenges R12 and R13
 	$(DC) --profile local-ml build local-ml
@@ -187,6 +188,8 @@ challenge-12-cpu:  ## Check R12 in the CPU fallback container
 	$(LOCAL_ML_RUN) python -m pytest checks/test_r12_preferences.py -m challenge -s
 challenge-13-cpu:  ## Check R13 in the CPU fallback container
 	$(LOCAL_ML_RUN) python -m pytest checks/test_r13_many_processes.py -m challenge -s
+
+	$(CHECK_RUN) challenges
 sim-v2:  ## Challenge 1: burst from the new gateway (v1+v2 mixed) on plant.readings.raw
 	$(UV) run python checks/vendor_v2.py --n 3000
 contract:  ## Challenge 1: register the raw topic's data contract (idempotent; the registry is empty after every `make down`)

@@ -2,7 +2,8 @@
 
 Pick a job, then pick the two or three areas you want to know best. `make path` lists the available roles.
 For example, `make path ROLE=industrial-ai` saves the role locally. `make next` suggests one step in the selected
-order and `make progress` counts the modules you have mastered for that role.
+order and `make progress` counts the modules you have mastered for that role. Use `make gaps ROLE=industrial-ai`
+to review one role's remaining work and gaps. `make gaps` gives a short summary for each role.
 
 **Build** lists the full modules you do for that role. **Borrow** lists earlier code those checks or challenges
 use. Run `make borrow N=...` before the first exercise that needs the supporting code. If the tag is missing,
@@ -21,7 +22,7 @@ and [challenge guides](challenges/README.md).
 | **Edge AI / inference engineer (LLM serving)** `edge-ai` | 0 · 10 · 16 · 17 | 1 · 6 · 7 | R7 · R13 · R14 | GGUF quantization, schema-constrained output, 20-user load tests, measured TTFT, p95 latency, throughput and capacity, and offline vision releases with CPU accuracy and p95 latency evidence. | Embedded firmware, power profiling, accelerator fleets, and hardware qualification. |
 | **Data scientist** `data-scientist` | 0 · 4 · 5 · 10 · 18 | 1 · 3 · 6 · 7 | R5 · R6 · R7 | Power, a randomized staggered rollout, DiD, event studies and placebo checks, pump-level bootstrap, and a decision memo. | Working with live stakeholders and the real data collection or governance that shapes a study. |
 | **AI engineer (applications)** `ai-applications` | 0 · 6 · 7 · 10 · 15 · 17 · 21 | 1 · 16 | R7 · R8 · R11 | Evaluated RAG, guardrails, MCP, trace evidence, schema-constrained edge inference, and reviewed drafts that survive restarts. | Consumer-scale serving, product analytics, and managing long-running production feedback. |
-| **Industrial AI** `industrial-ai` | 0 · 1 · 2 · 4 · 14 · 15 · 18 · 19 · 20 | 7 · 8 · 11 | R1 · R6 · R14 | Plant data quality, predictive maintenance, legacy maintenance systems, rollout decisions, simulated OT integration, PID and MPC control with fallback, and a synthetic visual inspection trial. | Physical controllers, operational-technology networks, safety certification, and real field data. |
+| **Industrial AI** `industrial-ai` | 0 · 1 · 2 · 4 · 14 · 15 · 18 · 19 · 20 | 7 · 8 · 11 | R1 · R6 · R14 | Plant data quality, predictive maintenance, legacy maintenance systems, rollout decisions, simulated OT integration, PID and MPC control with fallback, and a synthetic visual inspection trial. | Wiring real controllers, operating a production OT network, safety certification, and real field data. |
 | **Agentic AI** `agentic-ai` | 0 · 6 · 10 · 15 · 21 | 1 · 7 | R7 | Bounded tool use, an evaluated RAG agent, MCP permissions, traced tool calls, and durable approval with a crash drill. | Browser and computer use, distributed agent operations at scale. |
 | **AI Solutions Architect** `ai-solutions-architect` | 0 · 6 · 8 · 11 · 14 · 15 · 18 · 21 | 1 · 7 | R8 · R9 · R15 | Architecture decisions with alternatives, C4 views, a cost model, an authenticated demo, rollout and exit evidence, and durable approval across releases. | Vendor procurement, enterprise-scale cost modelling, and production governance across teams. |
 | **AI Platform** `ai-platform` | 0 · 5 · 10 · 11 · 12 · 13 · 14 | 1 · 3 · 4 · 6 · 7 · 8 · 9 | R6 · R8 · R11 | A data and training workflow operated with SLOs, signed releases, GitOps, and a platform runbook. | A multi-tenant GPU platform, managed feature stores, and developer self-service at scale. |

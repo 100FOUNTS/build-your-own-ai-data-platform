@@ -525,6 +525,7 @@ control = [
     { name = "numpy" },
 ]
 dev = [
+    { name = "markdown-it-py" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-timeout" },
@@ -559,6 +560,13 @@ ot = [
     { name = "paho-mqtt" },
     { name = "protobuf" },
     { name = "psycopg", extra = ["binary"] },
+]
+repo-ci = [
+    { name = "confluent-kafka" },
+    { name = "httpx" },
+    { name = "numpy" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "pyyaml" },
 ]
 vision = [
     { name = "onnx" },
@@ -626,6 +634,7 @@ control = [
     { name = "numpy", specifier = "==2.5.4" },
 ]
 dev = [
+    { name = "markdown-it-py", specifier = "==4.2.0" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8" },
     { name = "pytest-timeout", specifier = ">=2.3" },
@@ -658,6 +667,13 @@ ot = [
     { name = "paho-mqtt", specifier = "==2.2.0" },
     { name = "protobuf", specifier = "==6.33.6" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.6" },
+]
+repo-ci = [
+    { name = "confluent-kafka", specifier = "==2.16.0" },
+    { name = "httpx", specifier = "==0.28.1" },
+    { name = "numpy", specifier = "==2.5.4" },
+    { name = "psycopg", extras = ["binary"], specifier = "==3.3.6" },
+    { name = "pyyaml", specifier = "==6.0.3" },
 ]
 vision = [
     { name = "onnx", specifier = "==1.23.2" },

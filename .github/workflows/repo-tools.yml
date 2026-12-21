@@ -1,0 +1,45 @@
+name: Repository tools
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tools:
+    name: Tools on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, macos-15-intel, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+      UV_NO_SYNC: "true"
+    steps:
+      - name: Keep generated files in LF format
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          enable-cache: false
+      - run: uv sync --locked --only-group dev --only-group repo-ci
+      - run: uv run ruff check .
+      - run: uv run ruff check --no-force-exclude platform/tools/check_run.py platform/tools/gaps.py platform/tools/preflight.py platform/tools/repo_checks.py platform/tools/mentor_eval
+      - run: uv run python platform/tools/agents_md.py --check
+      - run: uv run python platform/tools/repo_checks.py
+      - name: Self-tests (Linux and macOS)
+        if: runner.os != 'Windows'
+        run: make selftest

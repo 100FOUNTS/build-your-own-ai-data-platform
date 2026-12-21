@@ -118,6 +118,14 @@ Only requests of the service `plant-api` for the `/risk` route count (not the ot
 8. **SLO.** Before writing any rule, write on paper: who are the users of `/risk`, what is “good” for them, and what number you would promise. Then write the recording rules and the two alerts. Test them *without waiting a month*: write a `promtool test rules` file with a few synthetic series
    (a window of healthy traffic, a window of 20 % errors, a 3-minute blip) and decide in advance what must fire. Finally, in Prometheus (:9090) check that your SLI returns a sensible number on your real API's traffic.
 
+## Essential path
+
+Allow 1–2 hours. Write `observability/rules/alerts.yml` with the two Prometheus alerts from the contract.
+Give each a waiting window, a severity, and a summary that tells the on-call engineer what happened.
+Run `make check-10 DEPTH=essential`. It runs the pinned `promtool` in Docker to validate the rules, so you
+need Docker running. You can leave the Compose services down. This path leaves out live traffic,
+instrumentation, trace and log correlation, dashboards, and the SLO and burn-rate behavior tests.
+
 ## How you will know you are done
 `make check-10` restarts the Collector, Prometheus and Grafana **with YOUR files**, starts YOUR instrumented API, generates traffic (including 404s and 422s), and queries: Prometheus (the service metrics and an “up” target), Tempo (traces with PostgreSQL spans),
 Loki (logs with `trace_id`), Grafana (provisioned datasources and dashboard, panels with data) and `promtool` (your rules).

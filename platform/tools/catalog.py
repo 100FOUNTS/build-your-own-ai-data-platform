@@ -11,6 +11,7 @@ PLATFORM = "Platform and security"
 EDGE = "Industrial and edge"
 INTEGRATION = "Full-platform integration"
 AREAS = (FOUNDATION, DATA, MODELS, APPLICATIONS, PLATFORM, EDGE, INTEGRATION)
+REPO_TOOLS_WORKFLOW = ".github/workflows/repo-tools.yml"
 
 
 @dataclass(frozen=True)
@@ -203,6 +204,7 @@ MODULES = {
             "cosign.pub",
         ),
         slow=True,
+        excludes=(REPO_TOOLS_WORKFLOW,),
     ),
     14: Exercise(
         "Integration",
@@ -391,6 +393,32 @@ CHALLENGES = {
 EXERCISES = {str(n): exercise for n, exercise in MODULES.items()}
 EXERCISES.update({f"R{n}": exercise for n, exercise in CHALLENGES.items()})
 KEYS = tuple(EXERCISES)
+
+# Pytest function names, in execution order. Each subset can run on its own.
+ESSENTIAL_TESTS = {
+    "3": ("test_backfill_loads_the_history_and_is_idempotent",),
+    "6": (
+        "test_agent_uses_a_tool_and_answers",
+        "test_agent_tolerates_a_nonexistent_tool",
+        "test_agent_stops_at_the_step_limit",
+    ),
+    "10": ("test_prometheus_alerts_are_valid",),
+    "13": (
+        "test_workflow_secure_and_well_built",
+        "test_images_build_in_parallel_and_only_if_everything_passes",
+        "test_third_party_actions_pinned_by_full_sha",
+    ),
+}
+
+
+def check_targets(key: str, depth: str = "complete") -> tuple[str, ...]:
+    key = exercise_key(key)
+    path = f"checks/{EXERCISES[key].check}"
+    if depth == "complete":
+        return (path,)
+    if depth == "essential" and key in ESSENTIAL_TESTS:
+        return tuple(f"{path}::{test}" for test in ESSENTIAL_TESTS[key])
+    raise ValueError(f"Depth {depth!r} is unavailable for {key}. Essential is offered for 3, 6, 10 and 13.")
 
 
 def exercise_key(key: str | int, *, allow_all: bool = False) -> str:

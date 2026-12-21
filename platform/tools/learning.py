@@ -7,11 +7,11 @@ import fcntl
 import json
 import os
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from catalog import KEYS, MODULES, dependencies, exercise_key
+from catalog import KEYS, MODULES, check_targets, dependencies, exercise_key
 from modes import get_mode
 from modes import load as load_modes
 from paths import ROLES
@@ -58,19 +58,36 @@ def update(*, blocking: bool = True):
 
 
 def timestamp() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _module(state: dict, key: str) -> dict:
     return state.setdefault("modules", {}).setdefault(key, {})
 
 
-def record_check(key: str | int, result: str) -> None:
+def record_check(
+    key: str | int, result: str, *, depth: str = "complete", failures=()
+) -> None:
     key = exercise_key(key)
+    check_targets(key, depth)
     if result not in ("pass", "fail"):
         raise ValueError("Check result must be pass or fail.")
     with update() as state:
-        _module(state, key)["check"] = {"result": result, "at": timestamp()}
+        module = _module(state, key)
+        field = "essential_check" if depth == "essential" else "check"
+        module[field] = {"result": result, "at": timestamp()}
+        for name in sorted(set(failures)):
+            if name.startswith("test_") and name.isidentifier():
+                counts = module.setdefault("test_failures", {})
+                counts[name] = counts.get(name, 0) + 1
+
+
+def clear_failures(key: str = "all") -> None:
+    key = exercise_key(key, allow_all=True)
+    with update() as state:
+        for name, module in state.get("modules", {}).items():
+            if key in (name, "all"):
+                module.pop("test_failures", None)
 
 
 def start(key: str | int) -> None:
@@ -146,6 +163,16 @@ def show(key: str | int) -> str:
         f"Your turn: {module.get('your_turn') or 'pending'}",
         f"Mastered: {'yes 🎓' if mastered(module, mode) else 'no'}",
     ]
+    essential = module.get("essential_check")
+    if essential:
+        lines.append(f"Last Essential check: {essential['result']} at {essential['at']}")
+    repeated = sorted(
+        ((name, count) for name, count in module.get("test_failures", {}).items() if count > 1),
+        key=lambda item: (-item[1], item[0]),
+    )
+    if repeated:
+        lines.append("Repeated test failures (runs):")
+        lines.extend(f"  {name}: {count}" for name, count in repeated)
     if module.get("borrowed"):
         lines.append(f"📦 Borrowed from {module['borrowed']['tag']}")
     incident = module.get("incident")
@@ -259,6 +286,7 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     for command, action in (
         ("record-check", record_check),
+        ("clear-failures", clear_failures),
         ("start", start),
         ("hint", hint),
         ("done", done),

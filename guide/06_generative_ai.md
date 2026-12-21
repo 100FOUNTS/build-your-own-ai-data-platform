@@ -96,6 +96,15 @@ Errors are clear messages (e.g. “asset not found”), not exceptions.
 6. **MCP**: three tools. Test it with the SDK client (`mcp.client.stdio`).
 7. *(Bonus)* **Qdrant**: index the same thing in a dedicated vector database and compare results, latency and what you would have to operate. When would it be worth it?
 
+## Essential path
+
+Allow 2–3 hours. Build the read-only tool loop in `genai/agent.py` from the Agent contract. Give it a scripted
+model and a fake `search_manuals` tool that returns one short manual excerpt. Check that the agent answers
+after the call, records the tool step, can recover from an unknown tool, and stops at the configured step
+limit. Run `make check-6 DEPTH=essential`. This slice needs no Postgres or Ollama. The real retrieval index,
+guardrails, approval for writes, evaluation runner, and MCP server belong to the full check. Keep writes
+disabled while trying this path.
+
 ## How you will know you are done
 `make check-6` builds a temporary database with your migrations, runs YOUR ingest with real Ollama, measures hit@3 against the 24 questions, evaluates your guardrails with visible **and hidden** cases,
 runs your **judge** on 52 human-labelled answers (agreement, bad ones caught, good ones accepted, repeatability), runs your runner (answers judged with real Ollama; with impossible minimums to see whether it breaks CI; it watches that the judge really calls the model at temperature 0), compares your **per-OWASP-category block rates** with a recomputation, tests your agent with a **simulated LLM** (deterministic: no dependence on a model) and starts your MCP server with a real MCP client.

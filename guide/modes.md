@@ -77,3 +77,13 @@ None of this is required, and nothing here blocks you: it only tells you where y
 - **Tokens per module.** In Claude Code, a small hook adds up the tokens each session uses to the module you are working on. `make tokens` shows the table and `make progress` shows it next to each module (for example `12k tok`). It is informative only, useful to see which modules cost you the most usage (walkthrough costs the most; see the note above).
 - **Notifications.** Long commands (training, Spark, dbt, checks that take a minute or more) send a desktop notification when they finish, so you can do something else meanwhile. Turn it off with `NOTIFY=0 make ...`.
 - **Fresh-eyes review.** `/review N` also asks a separate reviewer, who has not seen your conversation, to read your work and the check output, so you get an independent opinion in addition to the mentor's. It never writes your code and never reveals the hidden facts.
+
+## Essential and Complete
+
+Depth is independent of mode. Modules 3, 6, 10 and 13 have an **Essential path** with its own hour estimate
+and a list of what it leaves out. Run its check with `make check-6 DEPTH=essential`, substituting the module
+number. `make status` and `make progress` show the Essential result separately. Completing that slice does
+not count toward the full check, role completion, mastery or a save. Run the regular `make check-N` when
+the rest is ready.
+
+For repeated test failures and how to clear the local counts, see [repository tools](repo_tools.md#local-learning-record).

@@ -218,3 +218,28 @@ def test_borrow_missing_tag_and_symlink_parent(repo, tmp_path):
     with pytest.raises(ValueError, match="services/api/app/main.py"):
         git_work.borrow("7")
     assert not list(target.iterdir())
+
+
+def test_module_13_save_and_borrow_leave_repo_workflow_alone(repo):
+    from catalog import MODULES, REPO_TOOLS_WORKFLOW
+
+    own_workflow = ".github/workflows/ci.yml"
+    assert MODULES[13].owns(own_workflow)
+    assert not MODULES[13].owns(REPO_TOOLS_WORKFLOW)
+    write(REPO_TOOLS_WORKFLOW, "maintainer workflow\n")
+    commit_all()
+    git_work.work_branch("ci-work")
+    write(own_workflow, "learner workflow\n")
+    write(REPO_TOOLS_WORKFLOW, "local edits to maintainer workflow\n")
+    commit_all()
+    learning.record_check(13, "pass")
+    git_work.save("13")
+    tag = git_work.ref("refs/tags/solution-m13")
+    assert git("show", f"{tag}:{REPO_TOOLS_WORKFLOW}") == b"maintainer workflow\n"
+    assert git("show", f"{tag}:{own_workflow}") == b"learner workflow\n"
+
+    git("switch", "main")
+    write(REPO_TOOLS_WORKFLOW, "new upstream workflow\n")
+    git_work.borrow("13")
+    assert Path(own_workflow).read_text() == "learner workflow\n"
+    assert Path(REPO_TOOLS_WORKFLOW).read_text() == "new upstream workflow\n"

@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
 import learning
-from catalog import CHALLENGES, EXERCISES, exercise_key
+from catalog import CHALLENGES, EXERCISES, REPO_TOOLS_WORKFLOW, exercise_key
 
 MAIN = "refs/heads/main"
 SOLUTION = "refs/heads/solution"
@@ -186,6 +186,7 @@ def save(key: str, force: str = "") -> None:
     baseline = tree(main)
     paths = entries.keys() | baseline.keys()
     excluded = ignored(paths) | {name for name in paths if private(name)}
+    excluded.add(REPO_TOOLS_WORKFLOW)
     with TemporaryDirectory(prefix="learn-index-") as temp:
         snapshot_tree = write_tree(
             Path(temp) / "snapshot",

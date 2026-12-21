@@ -7,7 +7,7 @@ forward-deployed engineering against a legacy system, a fine-tuned small LLM ser
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
-![Time: 130-159 h](https://img.shields.io/badge/time-130--159%20h-orange)
+![Time: 144-182 h](https://img.shields.io/badge/time-144--182%20h-orange)
 ![Runs locally](https://img.shields.io/badge/runs-100%25%20local-lightgrey)
 
 > **Nothing is done here.** The “company” hands you a base platform (databases, Kafka, storage, Keycloak… started with one
@@ -69,7 +69,6 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 |---|---|---|---|---|
 | 4 | [ML](guide/04_ml.md) | Two models, experiments, champion registration, scoring | pandas, scikit-learn, PyTorch, MLflow | 5–6 |
 | 16 | [Fine-tune a small LLM](guide/16_llm_finetuning.md) | A rules baseline, a few-shot base model and a LoRA fine-tune that turn a technician's note into JSON, compared honestly on hidden notes (macro-F1, JSON validity), logged to MLflow | Ollama, mlx-lm / PEFT, Qwen3-0.6B, MLflow | 6–8 |
-| R12 | [Teach preferences, then prove it](guide/challenges/R12_preferences.md) | Audit technician choices, run DPO, and evaluate release gates with paired uncertainty | PyTorch, TRL, PEFT | 5–7 |
 | 18 | [Experiments](guide/18_experiments.md) | A randomized staggered rollout of the new alert policy across the fleet: power plan, staggered-adoption DiD, event study with placebo leads, bootstrap interval, naive-TWFE bias, a decision memo | NumPy/pandas, the rollout simulator | 5–6 |
 
 ### Applications and agents
@@ -77,7 +76,6 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | # | Module | What you build | Tools | Hours |
 |---|---|---|---|---|
 | 6 | [Generative AI](guide/06_generative_ai.md) | Evaluated RAG (retrieval and answer faithfulness), guardrails mapped to OWASP, an agent, an MCP server | LLMs, embeddings, pgvector, LangGraph, MCP, evals, LLM-as-judge, guardrails (Qdrant as a bonus) | 13–15 |
-| R11 | [One gateway for every model](guide/challenges/R11_model_gateway.md) | Team keys, budgets, a small-first route, fallback, isolated caching and streaming | LiteLLM, PostgreSQL, Valkey | 5–7 |
 | 7 | [Backend](guide/07_backend.md) | A validated REST API, cache, real time | FastAPI, Pydantic, Node.js, TypeScript | 6–8 |
 | 9 | [Frontend](guide/09_frontend.md) | A dashboard with SSR, login and live alerts | React, Next.js, TypeScript | 6–8 |
 | 15 | [A second plant (forward-deployed engineer)](guide/15_second_plant_fde.md) | A client interview (role-play), a connector from a legacy CMMS (watermark, DST, retries, corrections), a read-only MCP server, an offline site box and its runbook | Claude role-play, HTTP/XML, Postgres upserts, zoneinfo, MCP, Docker internal networks | 8–10 |
@@ -92,7 +90,6 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | 11 | [Cloud](guide/11_cloud.md) | Infrastructure as code for AWS (local) | AWS (S3, IAM, SNS/SQS, VPC), OpenTofu | 6–8 |
 | 12 | [Containers and K8s](guide/12_containers_k8s.md) | Secure images and deployment to a cluster | Docker, Kubernetes (kind) | 6–8 |
 | 13 | [CI/CD and GitOps](guide/13_cicd_gitops.md) | A CI pipeline that scans the code, scans, inventories (SBOM) and signs the image; a cluster that only admits signed images; canary releases with automatic rollback; a service catalog | GitHub Actions (act), Semgrep, Gitleaks, Trivy, Syft, cosign, Kyverno, Argo CD, Argo Rollouts, Backstage | 12–13 |
-| R13 | [Serve many, train across processes](guide/challenges/R13_many_processes.md) | An SLO capacity plan from load tests and a CPU distributed job that resumes after worker loss | llama.cpp, PyTorch DDP, Gloo | 6–8 |
 
 ### Industrial and edge
 
@@ -101,14 +98,12 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | 17 | [Serve it at the edge](guide/17_edge_inference.md) | The fine-tune as a GGUF (Q8_0 and Q4_K_M) behind llama-server with JSON-schema constrained output, a 20-technician load test (TTFT, p95, tokens/s), a decision record against an SLO; bonus: a confidence-based escalation gateway | llama.cpp, GGUF, JSON Schema/GBNF, httpx/asyncio | 5–7 |
 | 19 | [Plant floor: OT data](guide/19_plant_floor.md) | Read-only PLC subscription, a versioned tag map, store and forward, an event-time historian, and OT/DMZ/IT separation | OPC UA, Mosquitto, Sparkplug B, TimescaleDB | 9–12 |
 | 20 | [Control: from PID to MPC](guide/20_process_control.md) | Identify a two-pump tank, tune PID, shift pumping by tariff with constrained MPC, and test operator takeover and fallback | python-control, CasADi, hydraulic simulator | 8–10 |
-| R14 | [See the defect at the edge](guide/challenges/R14_seal_vision.md) | A CPU seal inspector, FP32/INT8 comparison, review on unusable frames, and verified offline rollback | PyTorch, ONNX Runtime, Docker Compose | 5–7 |
 
 ### Full-platform integration
 
 | # | Module | What you build | Tools | Hours |
 |---|---|---|---|---|
 | 14 | [Integration](guide/14_integration.md) | A runbook, ADRs and an end-to-end alert flow | everything | 3–4 |
-| R15 | [The architecture on one table](guide/challenges/R15_architecture.md) | A client decision dossier, C4 views, traceable requirements, a rerunnable cost model, and a pilot with an exit | Mermaid, Python, Node.js | 5–7 |
 
 **Part 2 — the second plant (PLT02), modules 15–18.** PLT01 works, so the company buys a second plant. It brings three problems the first one never had: its maintenance
 records live in a **legacy CMMS** (a 15-year-old system nobody has documented properly), its **internet is flaky and its data must stay on
@@ -117,10 +112,12 @@ language model to read the technicians' notes (16) and run it on a box with no c
 alert policy actually reduced downtime across the company's fleet (18). Module 15 uses the database work from module 1, and module 17 uses the fine-tune from module 16. Module 18 runs independently on a simulated fleet of the company's lines.
 
 
-**Total ≈ 138–169 hours.**
+**Total ≈ 144–182 hours** for the 22 modules. The optional challenges add ≈ 58–78 hours and the five area capstones ≈ 20–30 hours.
 
 ### Pick a depth and a path
 
+- **Essential** is a small working slice in modules 3, 6, 10 and 13. Start with the guide's Essential path and run
+  `make check-6 DEPTH=essential` (use the module number you chose). Essential progress is recorded separately.
 - **Complete** means doing the full module. **Expert** adds its optional industry challenges where available.
 - **Mode** controls how you work through that depth. Pick solo, guided or walkthrough per module.
 - Run `make path` to list jobs. For example, `make path ROLE=data-engineer` saves the role and `make next` follows its order. Progress shows how many modules you have mastered for that role.
@@ -149,7 +146,9 @@ bugs, regression tests, a postmortem and a coding agent you supervise (R8), a ma
   free CPU path (PEFT and, if needed, a smaller model): 30–90 minutes of training instead of minutes. The extra installs are `uv sync --group llm` and `make edge-setup` (a pinned
   llama.cpp release; nothing to `brew install`) plus `ollama pull qwen3:0.6b`. Module 15 only needs Docker able to build images.
 - ~25 GB of free disk (Docker images, models and OpenTofu providers); ~35 GB if you also do modules 16–17 (model weights and GGUF files).
-- You will check all of it with your own `scripts/doctor.sh` in module 0.
+- Run `make preflight` before setup, or `make preflight N=7` for a single module. It prints commands for the tools,
+  Docker, disk, ports and Ollama. See [repository tools](guide/repo_tools.md) for how availability appears in progress.
+  You will also write and run your own `scripts/doctor.sh` in module 0.
 
 It was built and tested on macOS (Apple Silicon). The host ports are chosen to avoid the usual clashes (Postgres on 5433, Redis on 6380, MLflow on 5001); if one is busy on your machine, change it in `compose.yaml` and `platform.env`.
 
