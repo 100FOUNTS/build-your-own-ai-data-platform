@@ -3,6 +3,26 @@
 ⏱ 3–4 h · Services: `make up-db up-stream up-auth up-cloud` · Check: `make check-14`
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 14 <mode>`
 
+## The request
+
+> On-call handover ticket from Jenna, reliability lead. I need the weekend rota to take this over on Friday.
+> The alert screen worked in yesterday's demo, but Chris says the cloud consumer saw nothing. We have one dry run
+> before the handover and the people who built the services are back on feature work. Leave the next engineer
+> enough evidence to decide whether the platform has recovered when something breaks.
+
+1. What should we prove about an alert before we hand over?
+2. Who can create an alert, and who needs to see it?
+3. What should the next person have when the platform starts cold?
+
+<details><summary>Jenna's ticket replies</summary>
+
+Follow one alert from the API and Postgres through Kafka to the live gateway and through the notifier to SNS and
+SQS. An engineer can create it. The operator can receive it but cannot create one. Test requests without a token
+too. Write the startup, operating checks and recovery steps in the runbook. Put the reasons for the big design
+choices in ADRs so the rota can find them after the handover.
+
+</details>
+
 ## What you will build
 What turns a set of services into a platform that **other people can operate**:
 1. **`docs/runbook.md`**: the document for whoever is on call.
@@ -34,6 +54,34 @@ runbook does. And the services can each pass their tests separately and still **
 
 ## How you will know you are done
 `make check-14` reviews the structure and quality of your documentation, and then **starts your API and your gateway with real authentication**, creates a queue and a topic in local AWS, runs your notifier and walks through the alert scenario end to end, including the denial cases.
+
+## When it breaks
+
+Run `make incident N=14`. In `.incidents/m14`, read `ticket.txt`, look through `captured/`, and run
+`uv run python replay.py alerts.json`. Trace AL-4817 across the API, broker, router and inbox. The four clocks disagree,
+so find a way to match records before making a timeline. Work out which other high alerts went missing in the
+same capture. Repair the replay so the engineer receives each high alert once, with its original fields.
+
+In `notes/incident_m14.md`, use **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention**. In **Impact**,
+include a line `Missing alerts: <total>` and a line `Missing IDs: <comma-separated IDs>`. Count AL-4817 in that
+total. Name the failing hop and cite the handoff evidence in **Root cause**. From the repo root, run
+`make incident-check N=14`. `make incident-reset N=14` rebuilds the sandbox and keeps your note.
+The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain what changed, why, the end-to-end
+evidence, the rollout risk, and how the on-call engineer would roll back. In one of your ADRs, record the trade-off
+behind an integration decision. A reviewer may ask which observation proves that the browser and the cloud consumer
+saw the same alert.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Redpanda and Floci on one machine | A managed Kafka cluster and AWS SNS/SQS | Topic permissions and queue policies are deployed separately. A test must cross those boundaries. |
+| Local tokens from Keycloak | A shared identity provider across environments | Test accounts need explicit role grants and token audiences for each environment. |
+| An isolated test topic and queue | A staging path with separate consumers | A replay should keep its test traffic out of customer queues. |
 
 ## Your turn (walkthrough mode)
 On your own, add a verification step to one incident in `docs/runbook.md` that proves recovery through both the API and the SSE gateway.

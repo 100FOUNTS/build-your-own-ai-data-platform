@@ -4,8 +4,15 @@ include platform.env
 export
 export PYTHONPATH := $(CURDIR)
 DC = docker compose
+LLM_DC = $(DC) -f compose.yaml $(if $(wildcard gateway/compose.gateway.yaml),-f gateway/compose.gateway.yaml) --profile llm-gateway
+
+LOCAL_ML_RUN = $(DC) --profile local-ml run --rm --user "$$(id -u):$$(id -g)" local-ml
 NOTIFY_AFTER = platform/tools/notify_after.sh
 LEARNING = $(UV) run python platform/tools/learning.py
+GIT_WORK = $(UV) run python platform/tools/git_work.py
+CHECK_RUN = $(UV) run python platform/tools/check_run.py
+DEPTH ?= complete
+INCIDENT = $(UV) run python platform/tools/incident.py
 shell_quote = '$(subst ','"'"',$(1))'
 .PHONY: help setup fix-venv up-db up-vector up-stream up-lake up-auth up-obs up-cloud up-git down ps kind-up kind-down gitops-up gitops-push history topics sim spark progress progress-all mode modes next status learned note tokens check bonus challenges challenge-% sim-v2 contract kyverno-up rollouts-up doctor migrate consumer dbt train dagster ingest evals api gateway web up-plt02 plt02-cmms plt02-sync plt02-mcp site-up site-down llm-data llm-train llm-eval edge-setup edge-export edge-serve edge-loadtest rollout
 
@@ -52,10 +59,40 @@ up-plt02:  ## Module 15: the mock legacy CMMS of PLT02 in Docker on :8702 (or `m
 	$(DC) --profile plt02 up -d --build --wait plt02-cmms
 up-git:  ## Forgejo (local Git for GitOps) on :3002
 	$(DC) --profile git up -d --wait forgejo
+.PHONY: up-llm-gateway down-llm-gateway
+up-llm-gateway:  ## R11: start the LiteLLM proxy on :4040 and its private database and cache
+	@test -f gateway/config.yaml || { echo 'Write gateway/config.yaml first (see guide/challenges/R11_model_gateway.md).' >&2; exit 2; }
+	@test -n "$$LITELLM_MASTER_KEY" && test -n "$$LITELLM_SALT_KEY" && test -n "$$R11_DB_PASSWORD" || { echo 'Set LITELLM_MASTER_KEY, LITELLM_SALT_KEY and R11_DB_PASSWORD first.' >&2; exit 2; }
+	$(LLM_DC) up -d --wait llm-proxy
+down-llm-gateway:  ## R11: remove the gateway containers (keeps the keys and spend data)
+	$(LLM_DC) rm --stop --force llm-proxy llm-db llm-cache
+
+.PHONY: up-ot ot-up ot-down check-19
+OT_PKI_DIR ?= ./.ot/pki
+OT_UV = $(UV) run --only-group ot --only-group dev
+OT_COMPOSE = $(DC) --profile ot -f compose.yaml -f deploy/ot/compose.yaml
+
+up-ot:  ## Module 19: provision the lab certificates and start the PLC, broker and TimescaleDB
+	$(OT_UV) python platform/ot/pki.py init "$(OT_PKI_DIR)"
+	$(DC) --profile ot up -d --build --wait ot-plc ot-broker ot-db
+
+ot-up: up-ot  ## Module 19: also start your gateway and historian
+	$(OT_COMPOSE) up -d --build --wait ot-gateway ot-historian
+
+ot-down:  ## Module 19: stop the OT lab, preserving databases and queues
+	$(if $(wildcard deploy/ot/compose.yaml),$(OT_COMPOSE),$(DC) --profile ot) stop ot-plc ot-broker ot-db $(if $(wildcard deploy/ot/compose.yaml),ot-gateway ot-historian)
+
+.PHONY: up-temporal temporal-setup temporal-fixture
+up-temporal:  ## Module 21: Temporal development server on :7233 and UI on :8233
+	$(DC) --profile temporal up -d --wait temporal
+temporal-setup:  ## Module 21: install the pinned Temporal CLI for offline checks
+	$(UV) run python platform/temporal/setup.py
+temporal-fixture:  ## Module 21: local demo CMMS and scripted chat on :8721
+	$(UV) run python platform/temporal/fixtures.py
 down:  ## Stop everything (keeps the data in the volumes)
-	$(DC) --profile all --profile tools down --remove-orphans
+	$(DC) --profile all --profile tools --profile llm-gateway --profile temporal down --remove-orphans
 ps:  ## What is running
-	$(DC) --profile all ps
+	$(DC) --profile all --profile llm-gateway --profile temporal ps
 
 # ------------------------------------------------------------------ starting data
 history:  ## Generate 90 days of history (Parquet) in data/history
@@ -75,9 +112,42 @@ mode:  ## Set a learning mode: make mode N=5 MODE=solo (N=all sets the default)
 	$(UV) run python platform/tools/modes.py set "$(N)" "$(MODE)"
 modes:  ## Show the learning mode for every module and challenge
 	$(UV) run python platform/tools/modes.py show
-.PHONY: agents-md
+.PHONY: agents-md preflight gaps clear-failures path work-branch save borrow selftest incident incident-check incident-reset capstone capstone-check
+
+.PHONY: redteam-target redteam-models
+redteam-target:  ## R10: serve a target over HTTP on 127.0.0.1:8765 (TARGET=practice_target, or your genai.redteam.assistant)
+	$(UV) run python platform/redteam/target_shell.py --target $(or $(TARGET),practice_target) --port $(or $(PORT),8765)
+redteam-models:  ## R10: write harmless trap model files to /tmp/r10-models (never load them)
+	$(UV) run python platform/redteam/trap_model_files.py /tmp/r10-models /tmp/r10-models.marker
+.PHONY: agents-md path work-branch save borrow selftest incident incident-check incident-reset capstone capstone-check
 agents-md:  ## Regenerate AGENTS.md and the OpenCode mentor commands
 	$(UV) run python platform/tools/agents_md.py
+preflight:  ## Check this machine (make preflight N=7 limits it to one module)
+	python3 platform/tools/preflight.py -- $(call shell_quote,$(N))
+gaps:  ## See what is left for a role: make gaps ROLE=industrial-ai
+	$(UV) run python platform/tools/gaps.py -- $(call shell_quote,$(ROLE))
+clear-failures:  ## Clear local failed-test counts (N=6 for one module, default all)
+	$(LEARNING) clear-failures -- $(call shell_quote,$(or $(N),all))
+path:  ## List roles or choose a path: make path ROLE=data-engineer
+	$(LEARNING) path -- $(call shell_quote,$(ROLE))
+work-branch:  ## Use a personal work branch: make work-branch NAME=my-work
+	$(GIT_WORK) work-branch -- $(call shell_quote,$(NAME))
+save:  ## Save verified work to a local tag: make save N=7
+	$(GIT_WORK) save --force=$(call shell_quote,$(FORCE)) -- $(call shell_quote,$(N))
+borrow:  ## Borrow files from a saved module: make borrow N=7
+	$(GIT_WORK) borrow -- $(call shell_quote,$(N))
+selftest:  ## Run the repository tools' self-tests (incident spoilers in source)
+	$(UV) run pytest platform/tools/tests
+incident:  ## Start an optional incident: make incident N=0
+	$(INCIDENT) start -- $(call shell_quote,$(N))
+incident-check:  ## Check an incident repair and note: make incident-check N=0
+	$(INCIDENT) check -- $(call shell_quote,$(N))
+incident-reset:  ## Reset the sandbox: make incident-reset N=0
+	$(INCIDENT) reset -- $(call shell_quote,$(N))
+capstone:  ## Area capstone: make capstone AREA=data (no AREA lists them)
+	$(UV) run python platform/tools/capstone.py $(if $(AREA),start $(call shell_quote,$(AREA)),list)
+capstone-check:  ## Check a capstone handoff: make capstone-check AREA=data (RUN=1 also runs its evidence commands)
+	$(UV) run python platform/tools/capstone.py check $(call shell_quote,$(AREA)) $(if $(RUN),--run)
 next:  ## Suggest the next learning step
 	$(LEARNING) next
 status:  ## Show progress for an exercise (make status N=5)
@@ -89,19 +159,44 @@ note:  ## Add a note to an exercise (make note N=5 TEXT="...")
 tokens:  ## Show Claude Code token usage per exercise
 	$(LEARNING) tokens
 progress-all:
-	$(NOTIFY_AFTER) progress-all -- $(UV) run python platform/tools/progress.py --all
-check-%:  ## Check one module: make check-3
-	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run pytest checks/test_m$$(printf '%02d' $(call shell_quote,$*))_*.py; \
-	rc=$$?; $(LEARNING) record-check $(call shell_quote,$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+	$(NOTIFY_AFTER) progress-all -- $(UV) run --group ot python platform/tools/progress.py --all
+check-19:  ## Module 19: check an isolated copy of your OT lab
+	$(NOTIFY_AFTER) check-19 -- $(OT_UV) pytest checks/test_m19_plant_floor.py; \
+	rc=$$?; $(OT_UV) python platform/tools/learning.py record-check 19 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+
+check-%:  ## Check one module: make check-3 (DEPTH=essential where offered)
+	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run $(if $(filter 20,$*),--group control) python platform/tools/check_run.py --depth=$(call shell_quote,$(DEPTH)) -- $(call shell_quote,$*)
 check:  ## All checks (modules you haven't built yet fail with a clear message)
-	$(UV) run pytest checks
+	$(UV) run --group ot --group control python platform/tools/check_run.py all --depth=$(call shell_quote,$(DEPTH))
 bonus:  ## Optional extra exercises
 	$(UV) run pytest checks -m bonus
+.PHONY: challenge-5-bonus challenge-14 challenge-14-native architecture-tools challenge-15
+challenge-5-bonus:  ## Challenge R5 part 3: compare XGBoost, LightGBM and a baseline (optional)
+	$(UV) run --frozen --isolated --only-group dev --only-group boost pytest checks/test_r05_boost_bonus.py -m bonus -s
+challenge-14:  ## Challenge R14: run the offline CPU vision check in Docker
+	$(DC) --profile vision run --rm --build -T seal-vision; \
+	rc=$$?; $(UV) run --no-project python platform/tools/learning.py record-check R14 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+challenge-14-native:  ## Challenge R14: run with host PyTorch and ONNX Runtime wheels
+	$(UV) run --frozen --group vision pytest checks/test_r14_seal_vision.py -m challenge -s
+architecture-tools:  ## Challenge R15: install the pinned Mermaid parser (Node.js 22+)
+	npm ci --prefix platform/architecture --ignore-scripts --no-audit --no-fund
+challenge-15:  ## Challenge R15: check the architecture dossier locally
+	$(UV) run --frozen --isolated --only-group dev pytest checks/test_r15_architecture.py -m challenge -s; \
+	rc=$$?; $(UV) run --no-project python platform/tools/learning.py record-check R15 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 challenge-%:  ## Check one industry challenge: make challenge-3  (guide/challenges/)
-	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(UV) run pytest checks/test_r$$(printf '%02d' $(call shell_quote,$*))_*.py -m challenge -s; \
-	rc=$$?; $(LEARNING) record-check $(call shell_quote,R$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(CHECK_RUN) -- $(call shell_quote,R$*)
 challenges:  ## All industry challenges
-	$(UV) run pytest checks/test_r*.py -m challenge
+	rc=0; $(UV) run pytest $(filter-out checks/test_r14_seal_vision.py checks/test_r15_architecture.py,$(wildcard checks/test_r*.py)) -m challenge || rc=1; \
+	$(MAKE) challenge-14 || rc=1; $(MAKE) challenge-15 || rc=1; exit $$rc
+.PHONY: local-ml-build challenge-12-cpu challenge-13-cpu
+local-ml-build:  ## Build the CPU fallback for challenges R12 and R13
+	$(DC) --profile local-ml build local-ml
+challenge-12-cpu:  ## Check R12 in the CPU fallback container
+	$(LOCAL_ML_RUN) python -m pytest checks/test_r12_preferences.py -m challenge -s
+challenge-13-cpu:  ## Check R13 in the CPU fallback container
+	$(LOCAL_ML_RUN) python -m pytest checks/test_r13_many_processes.py -m challenge -s
+
+	$(CHECK_RUN) challenges
 sim-v2:  ## Challenge 1: burst from the new gateway (v1+v2 mixed) on plant.readings.raw
 	$(UV) run python checks/vendor_v2.py --n 3000
 contract:  ## Challenge 1: register the raw topic's data contract (idempotent; the registry is empty after every `make down`)
@@ -158,3 +253,12 @@ edge-loadtest:  ## Module 17: 20 technicians against the server:  make edge-load
 	$(NOTIFY_AFTER) edge-loadtest -- $(UV) run python -m services.edge.loadtest --label $${QUANT:-Q4_K_M} --quality
 rollout:  ## Module 18: generate the staggered-rollout panel from data/rollout/design.json:  make rollout SEED=18
 	$(UV) run python platform/sim/rollout.py panel --design data/rollout/design.json --seed $${SEED:-18} --out data/rollout/panel.csv
+
+# ------------------------------------------------------------------ Process control (module 20)
+.PHONY: control-steps control-demo control-sim-docker
+control-steps:  ## Module 20: print the commissioning step-test CSV
+	@$(UV) run --no-project --python 3.12 python platform/control/hydraulic_lab.py step-test
+control-demo:  ## Module 20: compare your PID and MPC on the same replay
+	@PYTHONPATH="platform/control:$(CURDIR)" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(UV) run --group control python -m process_control.compare
+control-sim-docker:  ## Module 20: run just the offline hydraulic fixture in Docker
+	@$(DC) --profile control run --rm -T control-sim

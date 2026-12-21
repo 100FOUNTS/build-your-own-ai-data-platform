@@ -20,12 +20,20 @@ def git(*args: str):
 def test_git_professional_history():
     ok((ROOT / ".git").exists(), "This folder is not a Git repository. Run `git init -b main` and start committing.")
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    ok(branch in {"main", "master"} or git("rev-parse", "--verify", "main").returncode == 0,
-       f"Cannot find the `main` branch (you are on `{branch}`). Integrated work lives on main.")
-    log = git("log", "main", "--pretty=%H|%P|%s").stdout.strip().splitlines()
-    ok(len(log) >= 6, f"There are {len(log)} commits on main and at least 6 are expected. Small, frequent commits = a history that can be reviewed.")
+    configured = git("config", "--local", "--get", "learn.branch").stdout.strip()
+    target = configured or "main"
+    branch_ref = f"refs/heads/{configured}"
+    history_ref = f"main..{branch_ref}" if configured else "main"  # on a work branch, only YOUR commits count
+    if configured:
+        ok(git("rev-parse", "--verify", branch_ref).returncode == 0,
+           f"Cannot find the configured work branch `{configured}`. Run `make work-branch NAME=my-work`.")
+    else:
+        ok(branch in {"main", "master"} or git("rev-parse", "--verify", "main").returncode == 0,
+           f"Cannot find the `main` branch (you are on `{branch}`). Integrated work lives on main.")
+    log = git("log", history_ref, "--pretty=%H|%P|%s").stdout.strip().splitlines()
+    ok(len(log) >= 6, f"There are {len(log)} commits on {target} and at least 6 are expected. Small, frequent commits = a history that can be reviewed.")
     merges = [ln for ln in log if len(ln.split("|")[1].split()) > 1]
-    ok(merges, "There is no *merge* commit on main. Build a feature on a branch (`git switch -c feat/…`) and join it with `git merge --no-ff`.")
+    ok(merges, f"There is no *merge* commit on {target}. Build a feature on a branch (`git switch -c feat/…`) and join it with `git merge --no-ff`.")
     rx = re.compile(r"^(feat|fix|docs|chore|test|refactor|ci|build|perf|style)(\([\w\-/.]+\))?!?: .{5,}")
     bad = [ln.split("|", 2)[2] for ln in log if len(ln.split("|")[1].split()) <= 1 and not rx.match(ln.split("|", 2)[2])]
     ok(not bad, f"{len(bad)} commit(s) don't follow Conventional Commits (feat:, fix:, docs:, chore:…). Example to fix: “{bad[0] if bad else ''}”.\n"

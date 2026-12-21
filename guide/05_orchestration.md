@@ -4,6 +4,26 @@
 **Tools:** Dagster (and Airflow as an alternative), MLflow (registry aliases), NumPy/pandas (a PSI drift check).
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 5 <mode>`
 
+## The request
+
+> Ticket from Rafi, reliability engineer. Please take the morning run off my handover list. I keep getting
+> called when the figures on Marta's screen are still from yesterday. And can we just refresh the model whenever
+> new data lands? The same team owns the data jobs and the model. There is nobody on shift to sign off on a model
+> every time it trains.
+
+1. When does the daily pipeline need to run, and what should it do if an upstream step fails?
+2. Which changes justify retraining?
+3. What does a new model have to show before it takes over?
+
+<details><summary>Rafi's ticket update</summary>
+
+Run the daily graph at 06:00 UTC. A failed step should show as failed and block its dependants. Retrain on a new
+gold day or a newly failed asset check, including drift. Score the challenger and the champion on the same later
+rows. Use the margin in the contract, record the decision and scores, and keep the current champion if the
+challenger falls short.
+
+</details>
+
 ## What you will build
 `pipelines/dagster/definitions.py`: your whole pipeline as an **asset graph** — history → Iceberg → dbt → model → scores —,
 with **descriptions**, a **quality check** on gold and a **daily schedule** (06:00 UTC). And `make dagster` to see it and run it.
@@ -85,6 +105,35 @@ dependencies, retries, scheduling) are the same; that is why the optional bonus 
 For the loop (it only needs `make up-db up-lake`) it builds, with an independent computation, three variants of gold: one **stationary** (no drift by construction), one where the **last 14 days are rescaled**
 and one where the **old labels are broken**. Then it drives your sensor tick by tick, runs your asset checks, and runs your `retrain_job` in-process against MLflow in fresh experiments and models:
 a *worse* challenger must leave the champion untouched, a *better* one must be promoted, the tags must tell the truth, and running it again on the same data must change nothing.
+
+## When it breaks
+
+Run `make incident N=5`, then `uv run python .incidents/m05/reproduce.py` from the repo root. Dispatch got two
+copies of some work orders after a job retried, and the history shows more launches while the inbox stayed
+unchanged. The sandbox uses in-process Dagster and a local stand-in for the maintenance API. No services are needed.
+
+Inspect the attempt history and the accepted orders. Repair `.incidents/m05/dispatch.py`, keeping the
+`dispatch_job` and `inbox_sensor` entry points. A temporary API failure must still get a Dagster retry, each inbox
+item must yield one work order, and a new batch must still start a run.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m05.md`.
+Use the run and order records as evidence. Run `make incident-check N=5`.
+`make incident-reset N=5` rebuilds the sandbox and keeps your note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain the graph and model gate,
+why they serve the morning shift, the run and tick evidence, the operational risk, and how you would roll back.
+In `notes/m05_decisions.md`, record a trade-off about trigger state or the promotion margin. A reviewer may
+ask what the morning team can verify if the daily graph finishes but the retraining job rejects the challenger.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Local Dagster UI | A shared Dagster deployment with run workers | The scheduler and the jobs have separate lifecycles. Check that workers can still run when a UI process restarts. |
+| In-process runs in checks | Persistent run and event storage | Operators need to tell which inputs a failed run used and which effects were already recorded. |
+| One local warehouse path | Development and production data targets with different access | A replay in development needs isolated outputs so it cannot overwrite what the morning team reads. |
 
 ## Your turn (walkthrough mode)
 On your own, add the measured PSI and your chosen threshold as metadata on the drift asset check in `pipelines/dagster/definitions.py`.

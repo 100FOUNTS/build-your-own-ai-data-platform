@@ -7,12 +7,14 @@ import fcntl
 import json
 import os
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from modes import KEYS, _key, get_mode
+from catalog import KEYS, MODULES, check_targets, dependencies, exercise_key
+from modes import get_mode
 from modes import load as load_modes
+from paths import ROLES
 
 LEARNING_FILE = Path(__file__).resolve().parents[2] / "learning.json"
 PRACTICE_FIELDS = {"questions": "questions", "your-turn": "your_turn"}
@@ -56,30 +58,47 @@ def update(*, blocking: bool = True):
 
 
 def timestamp() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _module(state: dict, key: str) -> dict:
     return state.setdefault("modules", {}).setdefault(key, {})
 
 
-def record_check(key: str | int, result: str) -> None:
-    key = _key(key)
+def record_check(
+    key: str | int, result: str, *, depth: str = "complete", failures=()
+) -> None:
+    key = exercise_key(key)
+    check_targets(key, depth)
     if result not in ("pass", "fail"):
         raise ValueError("Check result must be pass or fail.")
     with update() as state:
-        _module(state, key)["check"] = {"result": result, "at": timestamp()}
+        module = _module(state, key)
+        field = "essential_check" if depth == "essential" else "check"
+        module[field] = {"result": result, "at": timestamp()}
+        for name in sorted(set(failures)):
+            if name.startswith("test_") and name.isidentifier():
+                counts = module.setdefault("test_failures", {})
+                counts[name] = counts.get(name, 0) + 1
+
+
+def clear_failures(key: str = "all") -> None:
+    key = exercise_key(key, allow_all=True)
+    with update() as state:
+        for name, module in state.get("modules", {}).items():
+            if key in (name, "all"):
+                module.pop("test_failures", None)
 
 
 def start(key: str | int) -> None:
-    key = _key(key)
+    key = exercise_key(key)
     with update() as state:
         state["active"] = key
         _module(state, key)["last_touched"] = timestamp()
 
 
 def hint(key: str | int) -> int:
-    key = _key(key)
+    key = exercise_key(key)
     with update() as state:
         module = _module(state, key)
         level = module.get("hint_level", 0) + 1
@@ -88,7 +107,7 @@ def hint(key: str | int) -> int:
 
 
 def done(key: str | int, what: str) -> str | None:
-    key = _key(key)
+    key = exercise_key(key)
     with update() as state:
         module = _module(state, key)
         module[PRACTICE_FIELDS[what]] = timestamp()
@@ -99,13 +118,13 @@ def done(key: str | int, what: str) -> str | None:
 
 
 def undo(key: str | int, what: str) -> None:
-    key = _key(key)
+    key = exercise_key(key)
     with update() as state:
         _module(state, key)[PRACTICE_FIELDS[what]] = None
 
 
 def note(key: str | int, text: str) -> None:
-    key = _key(key)
+    key = exercise_key(key)
     with update() as state:
         module = _module(state, key)
         notes = module.get("notes", [])[-9:]
@@ -117,8 +136,11 @@ def passed(module: dict) -> bool:
 
 
 def mastered(module: dict, mode: str) -> bool:
-    return passed(module) and bool(module.get("questions")) and (
-        mode != "walkthrough" or bool(module.get("your_turn"))
+    return (
+        not module.get("borrowed")
+        and passed(module)
+        and bool(module.get("questions"))
+        and (mode != "walkthrough" or bool(module.get("your_turn")))
     )
 
 
@@ -128,8 +150,9 @@ def token_counts(module: dict) -> dict[str, int]:
 
 
 def show(key: str | int) -> str:
-    key = _key(key)
-    module = load().get("modules", {}).get(key, {})
+    key = exercise_key(key)
+    state_modules = load().get("modules", {})
+    module = state_modules.get(key, {})
     mode = get_mode(key)
     check = module.get("check")
     lines = [
@@ -140,6 +163,24 @@ def show(key: str | int) -> str:
         f"Your turn: {module.get('your_turn') or 'pending'}",
         f"Mastered: {'yes 🎓' if mastered(module, mode) else 'no'}",
     ]
+    essential = module.get("essential_check")
+    if essential:
+        lines.append(f"Last Essential check: {essential['result']} at {essential['at']}")
+    repeated = sorted(
+        ((name, count) for name, count in module.get("test_failures", {}).items() if count > 1),
+        key=lambda item: (-item[1], item[0]),
+    )
+    if repeated:
+        lines.append("Repeated test failures (runs):")
+        lines.extend(f"  {name}: {count}" for name, count in repeated)
+    if module.get("borrowed"):
+        lines.append(f"📦 Borrowed from {module['borrowed']['tag']}")
+    incident = module.get("incident")
+    if incident:
+        lines.append(f"🔧 Incident: {incident['result']}")
+    hint = dependency_hint(key, state_modules)
+    if hint:
+        lines.append(hint)
     notes = module.get("notes", [])[-3:]
     lines.append("Recent notes:" if notes else "Recent notes: none")
     lines.extend(f"  {item['at']}  {item['text']}" for item in notes)
@@ -152,14 +193,19 @@ def next() -> str:
     state = load()
     modules = state.get("modules", {})
     modes = load_modes()
-    active = state.get("active")
-    candidates = [active] if active else []
-    candidates.extend(key for key in KEYS if key != active and not key.startswith("R"))
+    borrowed = [key for key in KEYS if modules.get(key, {}).get("borrowed")]
+    borrowed_label = f" 📦 Borrowed: {', '.join(borrowed)}." if borrowed else ""
+    role = ROLES.get(state.get("role"))
+    if role:
+        candidates = role.order
+    else:
+        active = state.get("active")
+        candidates = ([active] if active in KEYS else []) + [str(n) for n in MODULES if str(n) != active]
     for key in candidates:
-        key = _key(key)
+        key = exercise_key(key)
         module = modules.get(key, {})
         mode = modes["modules"].get(key, modes["default"])
-        if mastered(module, mode):
+        if module.get("borrowed") or mastered(module, mode):
             continue
         exercise = f"{'challenge' if key.startswith('R') else 'module'} {key}"
         check = f"make challenge-{key[1:]}" if key.startswith("R") else f"make check-{key}"
@@ -173,13 +219,51 @@ def next() -> str:
             }[mode]
             step = f"{build}, then `{check}`"
         elif not module.get("questions"):
-            step = (f"answer 2–3 comprehension questions (`/review {key}` asks them), "
-                    f"then `make learned N={key} WHAT=questions`")
+            step = (
+                f"answer 2–3 comprehension questions (`/review {key}` asks them), "
+                f"then `make learned N={key} WHAT=questions`"
+            )
         else:
-            step = ("do *Your turn (walkthrough mode)* in the guide alone, "
-                    f"then `make learned N={key} WHAT=your-turn`")
-        return f"Suggested next: {exercise} — {step}."
+            step = (
+                "do *Your turn (walkthrough mode)* in the guide alone, "
+                f"then `make learned N={key} WHAT=your-turn`"
+            )
+        hint = dependency_hint(key, modules)
+        return f"Suggested next: {exercise} — {step}." + (f" {hint}" if hint else "") + borrowed_label
+    if role:
+        return f"Suggested next: you reached the end of the {role.name} path." + borrowed_label
+    if borrowed:
+        return (
+            "Suggested next: all modules mastered or borrowed — try a challenge: `make challenges`."
+            + borrowed_label
+        )
     return "Suggested next: all modules mastered — try a challenge: `make challenges`."
+
+
+def dependency_hint(key: str, modules: dict) -> str:
+    missing = [
+        n
+        for n in sorted(dependencies(key), key=int)
+        if not passed(modules.get(n, {})) and not modules.get(n, {}).get("borrowed")
+    ]
+    if not missing:
+        return ""
+    names = ", ".join(missing)
+    return f"Supporting code to check or borrow (no passing check or borrow recorded): {names}."
+
+
+def path(role: str = "") -> str:
+    if not role:
+        return "\n".join(f"{slug:<24} {item.name}" for slug, item in ROLES.items())
+    if role not in ROLES:
+        raise ValueError(f"Unknown role {role!r}. Run make path to list roles.")
+    with update() as state:
+        state["role"] = role
+    selected = ROLES[role]
+    lines = [f"Path: {selected.name}", f"Build: {', '.join(selected.order)}"]
+    if selected.borrow:
+        lines.append(f"Supporting modules to borrow: {', '.join(selected.borrow)}")
+    return "\n".join(lines)
 
 
 def tokens() -> str:
@@ -201,12 +285,23 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for command, action in (
-        ("record-check", record_check), ("start", start), ("hint", hint), ("done", done),
-        ("undo", undo), ("note", note), ("show", show), ("next", next), ("tokens", tokens),
+        ("record-check", record_check),
+        ("clear-failures", clear_failures),
+        ("start", start),
+        ("hint", hint),
+        ("done", done),
+        ("undo", undo),
+        ("note", note),
+        ("show", show),
+        ("next", next),
+        ("tokens", tokens),
+        ("path", path),
     ):
         subcommand = commands.add_parser(command)
         subcommand.set_defaults(action=action)
-        if command not in ("next", "tokens"):
+        if command == "path":
+            subcommand.add_argument("role", nargs="?", default="")
+        elif command not in ("next", "tokens"):
             subcommand.add_argument("key")
         if command == "record-check":
             subcommand.add_argument("result", choices=("pass", "fail"))

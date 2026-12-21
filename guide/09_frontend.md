@@ -4,6 +4,25 @@
 **Tools:** React, Next.js, TypeScript (React Native is only mentioned in `role_paths.md`).
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 9 <mode>`
 
+## The request
+
+> From Marta's notes after the morning round. “Before I call the workshop, I need to see which pump to send
+> someone to first and whether its risk is rising. The wall screen is shared, so maybe it should open straight
+> to the fleet. Then again, we agreed pump details are for signed-in staff. We can borrow the control room
+> screen for one shift next week. There is no budget for new displays.”
+
+1. What must be visible on the fleet page before the browser runs any JavaScript?
+2. What does an operator need when they open a pump or wait for an alert?
+3. Which screens can someone reach before signing in?
+
+<details><summary>Marta's decisions at the next handover</summary>
+
+Show the fleet most at risk first and include risk words and percentages in the table. Staff need the risk history
+on each pump and the latest live alerts at the top of the alerts page. The fleet, pump detail and alerts are for
+signed-in staff. Let the health check run without a login and keep the application's secrets on the server.
+
+</details>
+
 ## What you will build
 `services/web`: Marta's dashboard (she runs maintenance at the plant).
 - `/` — the pump **fleet** ordered by risk, rendered **on the server (SSR)**, with an accessible table.
@@ -52,6 +71,36 @@ A Next.js 15 project (App Router) with TypeScript `strict`, a `package.json` wit
 
 ## How you will know you are done
 `make check-9` runs `npm ci && npm run build` (types included), runs `npm test`, starts YOUR API and YOUR built Next app, and reviews the **HTML the browser receives**: accessible table, order by risk, levels with text, the detail 404, the redirect to login without a session, the `keycloak` provider and that no secrets leak.
+
+## When it breaks
+
+Run `make incident N=9`. Inside `.incidents/m09`, run `node --test replay.test.mjs` with Node.js 20 or newer.
+The replay simulates disconnects and prints the cards shown by an inherited alert client. It needs no npm
+packages, browser, or network connection.
+
+Compare the card IDs from a steady connection with those after the drops. Repair `alerts.mjs` and check that
+the feed resumes after the last alert it displayed, catches up with alerts sent while offline, and stops
+delivering updates when the tab is closed. Two separate alerts can have the same wording.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m09.md`.
+Include what appeared before and after a reconnect and what you would watch on a tab that's open all shift.
+Run `make incident-check N=9` to try different alerts and disconnects. `make incident-reset N=9` rebuilds the
+sandbox and keeps the note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to say what changed for operators,
+why, how you tested keyboard access and rendered HTML, what could go wrong, and how to roll back.
+In `notes/m09_decisions.md`, explain one choice about what renders on the server or in the browser.
+A reviewer may ask how someone identifies the highest-risk pump when color is unavailable.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| A simulated feed in Node | SSE through gateways and proxies | Check idle timeouts and agree how long a reconnect can ask the server to replay. |
+| A local Next.js server | Several instances behind a load balancer | Keep session and deployment settings consistent across instances, then test redirects through the public URL. |
+| A keyboard and screen reader on your machine | Shared terminals and operator devices | Try the real display and input setup on shift, including zoom and the device's configured assistive tools. |
 
 ## Your turn (walkthrough mode)
 On your own, add an accessible text summary beside the risk-history SVG on `services/web`'s `/assets/[id]` page: first risk, latest risk and change in percentage points.

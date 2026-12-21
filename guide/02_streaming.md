@@ -4,6 +4,24 @@
 **Tools:** Kafka (here **Redpanda**, compatible with the Kafka API and without a JVM), Python, Pydantic, Redis.
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 2 <mode>`
 
+## The request
+
+> Imani, controls technician, in the shift chat. Can you keep the bad readings out of the trends?
+> I was going to ask you to drop them, but when a vendor calls back I need to show them what their relay sent.
+> I can give you a simulator burst before handover. Controls has the real gateways booked for a firmware test.
+
+1. How do we tell a bad reading from a good reading sent twice?
+2. What should we keep when we reject a reading?
+3. What should happen to the output when we restart the consumer or replay the input?
+
+<details><summary>Imani's replies in the thread</summary>
+
+Use the v1 message rules and the asset list. Keep one clean copy per message ID. Send rejected messages to a separate
+topic with the original payload and a reason that tells us what failed. Restarting or replaying with another group
+should leave the clean readings intact, with one copy of each valid reading.
+
+</details>
+
 ## What you will build
 A consumer (`python -m pipelines.stream.consumer`) that reads sensor readings from `plant.readings.raw`, **validates** every message,
 **drops repeats**, sends the good ones to `plant.readings.clean` and the defective ones to a **dead-letter queue (DLQ)** `plant.readings.dlq`
@@ -47,6 +65,36 @@ As in real life: not everything that arrives is usable. Find out which kinds of 
 ## How you will know you are done
 `make check-2` sends simulator bursts (with an exact manifest of what was sent) to new topics, runs your consumer and checks: `clean` = unique valid ones, `DLQ` = defective ones (each with a reason),
 restarting with the same group doesn't repeat, reprocessing everything with **another group** doesn't duplicate either (persistent dedupe) and a second burst adds exactly what is new.
+
+## When it breaks
+
+With Redpanda up (`make up-stream`), run `make incident N=2`. Compare the counts in
+`.incidents/m02/restart.log`. The inherited consumer writes a local export and uses a topic and group set aside for
+this incident. From the repo root, run `uv run python .incidents/m02/reproduce.py` on a fresh sandbox.
+
+Repair `worker.py` in the sandbox. Keep the consumer's command line and the export interface. Check what makes it
+to the export when a write fails and the process starts again. Dispatch needs each reading once and needs a failed
+run to show up as a failure.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m02.md`.
+Use counts and observations from your reproduction. Run `make incident-check N=2`.
+`make incident-reset N=2` replaces the sandbox and its broker resources and keeps your note.
+The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain the consumer change, why the
+shift team needs it, the restart and replay evidence, the rollout risk, and how you would roll back.
+Record a decision about duplicate retention or batch size in `notes/m02_decisions.md`. A reviewer may ask how you
+would reconcile readings already accepted before rolling back the consumer.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Simulator bursts | Gateways buffering during network outages | A burst can arrive hours late. The team measures how long the backlog takes to clear. |
+| One Redpanda broker | A replicated Kafka or Redpanda cluster | Test where consumers resume after a broker restarts or a partition changes leaders. |
+| Local Redis keys with a TTL | Shared Redis or Valkey with a memory budget | Size the duplicate window for the longest supported replay and account for expiry or eviction. |
 
 ## Your turn (walkthrough mode)
 On your own, add a shutdown summary to `pipelines/stream/consumer.py` with counts of clean, duplicate and DLQ messages for that run.

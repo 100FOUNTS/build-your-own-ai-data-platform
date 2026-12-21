@@ -7,7 +7,10 @@
 #   cloud    Floci (local AWS)
 #   git      Forgejo (Git + registry, for GitOps)
 #   plt02    mock legacy CMMS of the second plant (module 15)
-# Shortcuts: make up-db, up-stream, up-lake, up-auth, up-obs, up-cloud, up-git, up-plt02 · make down · make ps
+#   ot       simulated PLC, DMZ MQTT broker and TimescaleDB (module 19)
+#   llm-gateway  LiteLLM, a separate key database, and a response cache (challenge R11)
+#   vision   one-shot CPU seal inspection check (challenge R14)
+# Shortcuts: make up-db, up-stream, up-lake, up-auth, up-obs, up-cloud, up-git, up-plt02, up-ot, up-llm-gateway · make down · make ps
 # Local DEVELOPMENT credentials. Module 8 teaches you to get them out of the code.
 # Ollama runs on your machine (not in Docker) to use the GPU: containers see it as host.docker.internal:11434.
 
@@ -19,6 +22,27 @@ x-s3-env: &s3-env
   AWS_REGION: us-east-1
 
 services:
+  seal-vision:
+    profiles: [vision]
+    build:
+      context: .
+      dockerfile: platform/vision/Dockerfile
+    network_mode: none
+    mem_limit: 3g
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    environment:
+      PYTHONPATH: /repo
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./ml:/repo/ml:ro
+      - ./platform/vision:/repo/platform/vision:ro
+      - ./checks/conftest.py:/repo/checks/conftest.py:ro
+      - ./checks/test_r14_seal_vision.py:/repo/checks/test_r14_seal_vision.py:ro
+      - ./pyproject.toml:/repo/pyproject.toml:ro
+    command: ["python", "-m", "pytest", "checks/test_r14_seal_vision.py", "-m", "challenge", "-s"]
+
   # ----------------------------------------------------------------- db
   postgres:
     image: pgvector/pgvector:0.8.7-pg17
@@ -209,7 +233,149 @@ services:
     profiles: [plt02, all]
     ports: ["127.0.0.1:8702:8702"]
 
+  # ----------------------------------------------------------------- ot (module 19)
+  ot-plc:
+    image: ${OT_RUNTIME_IMAGE:-plant-ot-runtime:module19}
+    build: {context: ./platform, dockerfile: ot/Dockerfile}
+    profiles: [ot]
+    networks: [ot-floor]
+    mem_limit: 512m
+    environment:
+      OT_UA_PASSWORD: ${OT_UA_PASSWORD:-plc-lab}
+      OT_PLC_MANUAL: ${OT_PLC_MANUAL:-0}
+      OT_PLC_SEED: ${OT_PLC_SEED:-19}
+    volumes:
+      - ${OT_PKI_DIR:-./.ot/pki}/server:/pki/server:ro
+      - ${OT_PKI_DIR:-./.ot/pki}/trusted:/pki/trusted:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8480/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ot-broker:
+    image: eclipse-mosquitto:2.1.2-alpine@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98
+    profiles: [ot]
+    networks: [ot-dmz]
+    mem_limit: 128m
+    environment:
+      OT_EDGE_PASSWORD: ${OT_EDGE_PASSWORD:-edge-lab}
+      OT_READER_PASSWORD: ${OT_READER_PASSWORD:-reader-lab}
+    command: ["/bin/sh", "/lab/start.sh"]
+    volumes:
+      - ./platform/ot/mqtt:/lab:ro
+      - ot-broker-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -E -u historian -P $$OT_READER_PASSWORD -t spBv1.0/PLT01.Pumping.StationA/+/station-edge -W 2"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ot-db:
+    image: timescale/timescaledb:2.32.2-pg17-oss@sha256:c5e08f5c8adfd90b330c5812f7dd8fdf939e2169a182faa18e42895e9c041815
+    profiles: [ot]
+    networks: [ot-it]
+    mem_limit: 768m
+    environment:
+      POSTGRES_USER: historian
+      POSTGRES_DB: historian
+      POSTGRES_PASSWORD: ${OT_DB_PASSWORD:-historian-lab}
+      TIMESCALEDB_TELEMETRY: "off"
+      NO_TS_TUNE: "true"
+    volumes: [ot-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "historian", "-d", "historian"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # ----------------------------------------------------------------- process control (module 20)
+  control-sim:
+    image: python:3.12.13-alpine3.22@sha256:a190708a2dec1bd18b1decb539f8e8f5407abaa9bf39cacda583f7f8c11db322
+    profiles: [control]
+    network_mode: none
+    mem_limit: 128m
+    read_only: true
+    volumes: ["./platform/control:/lab:ro"]
+    command: ["python", "/lab/hydraulic_lab.py", "open-loop"]
+
+  # ----------------------------------------------------------------- LLM gateway (challenge R11)
+  llm-proxy:
+    image: ghcr.io/berriai/litellm:1.108.26@sha256:ec551cfe56c7c3366279f0b711afd813ed27c5d190cd23b48160f2d15ced1fdf
+    profiles: [llm-gateway]
+    command: ["--config", "/app/r11/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-}
+      DATABASE_URL: postgresql://litellm:${R11_DB_PASSWORD:-}@llm-db:5432/litellm
+      REDIS_HOST: llm-cache
+      REDIS_PORT: "6379"
+      R11_SMALL_URL: ${R11_SMALL_URL:-http://host.docker.internal:11434/v1}
+      R11_LARGE_URL: ${R11_LARGE_URL:-http://host.docker.internal:11435/v1}
+      R11_SMALL_MODEL: ${R11_SMALL_MODEL:-openai/qwen3:0.6b}
+      R11_LARGE_MODEL: ${R11_LARGE_MODEL:-openai/qwen3:4b-instruct}
+      R11_SMALL_KEY: ${R11_SMALL_KEY:-}
+      R11_LARGE_KEY: ${R11_LARGE_KEY:-}
+      R11_TIMEOUT: ${R11_TIMEOUT:-30}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_LOG: INFO
+      PYTHONPATH: /app/r11
+    volumes:
+      - ./gateway:/app/r11:ro
+    ports: ["127.0.0.1:${R11_PORT-4040}:4000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      llm-db: {condition: service_healthy}
+      llm-cache: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:4000/health/liveliness', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  llm-db:
+    image: pgvector/pgvector:0.8.7-pg17
+    profiles: [llm-gateway]
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${R11_DB_PASSWORD:-}
+    volumes: ["llmdata:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"], interval: 3s, timeout: 3s, retries: 30}
+  llm-cache:
+    image: valkey/valkey:9.0.6-alpine
+    profiles: [llm-gateway]
+    healthcheck: {test: ["CMD", "valkey-cli", "ping"], interval: 3s, timeout: 3s, retries: 20}
+
+  # ----------------------------------------------------------------- durable agents (module 21)
+  temporal:
+    image: temporalio/temporal:1.10.1
+    profiles: [temporal]
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    ports: ["127.0.0.1:7233:7233", "127.0.0.1:8233:8233"]
+    volumes: ["temporal-data:/home/temporal"]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "temporal", "--address", "127.0.0.1:7233", "operator", "cluster", "health"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
   # ----------------------------------------------------------------- on-demand tools
+  local-ml:
+    # CPU fallback for R12 and R13, including Intel Macs without a native PyTorch wheel.
+    build: ./platform/challenges
+    image: plant-local-ml:torch2.14.1-trl1.19.0
+    profiles: [local-ml]
+    init: true
+    mem_limit: 6g
+    working_dir: /workspace
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      GLOO_SOCKET_IFNAME: lo
+    volumes: [".:/workspace"]
+
   sim:
     build: ./platform/sim
     profiles: [tools]
@@ -236,3 +402,12 @@ volumes:
   pgdata:
   swdata:
   forgejo:
+  llmdata:
+  ot-broker-data:
+  ot-db-data:
+  temporal-data:
+
+networks:
+  ot-floor: {internal: true}
+  ot-dmz: {internal: true}
+  ot-it: {internal: true}

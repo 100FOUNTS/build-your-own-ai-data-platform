@@ -52,8 +52,20 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-timeout>=2.3", "ruff>=0.7", "mypy>=1.13"]
+dev = ["pytest>=8", "pytest-timeout>=2.3", "ruff>=0.7", "mypy>=1.13", "markdown-it-py==4.2.0"]
+# Lightweight dependencies imported by maintainer self-tests without the full project.
+repo-ci = [
+    "confluent-kafka==2.16.0",
+    "httpx==0.28.1",
+    "numpy==2.5.4",
+    "psycopg[binary]==3.3.6",
+    "pyyaml==6.0.3",
+]
 notebooks = ["jupyterlab>=4.2", "matplotlib>=3.9", "ipykernel>=6.29"]
+# Module 20 also runs with just the dev and control groups.
+control = ["control==0.10.2", "casadi==3.8.2", "numpy==2.5.4"]
+# Module 21 (durable agents): the Temporal Python SDK (MIT). Light enough to install by default (see default-groups).
+agents = ["temporalio==1.37.0"]
 # Part 2, modules 16-17 (fine-tune a small LLM, serve it at the edge): `uv sync --group llm`.
 # mlx-lm only on Apple Silicon; everywhere else the PEFT (CPU) path is used. torch, httpx, fastapi, numpy and mlflow are base dependencies.
 llm = [
@@ -66,11 +78,55 @@ llm = [
     "safetensors>=0.4",
     "protobuf>=4",
 ]
+# Challenge R12 (preference tuning with DPO): `uv sync --group llm --group dpo`. Heavy, so it has its own group.
+# TRL runs on CPU, MPS and CUDA; the pins keep the releases at least two weeks old (Apache-2.0).
+dpo = [
+    "trl==1.19.0",
+    "datasets==5.2.0",
+]
+# Optional local Apple Silicon comparison using a separate maintained MLX trainer.
+dpo-mlx = [
+    "mlx-lm-lora==5.10.2; sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+# Module 19 can run with just this group and dev.
+ot = [
+    "asyncua==2.2.0",
+    "cryptography==50.0.2",
+    "numpy==2.5.4",
+    "paho-mqtt==2.2.0",
+    "protobuf==6.33.6",
+    "psycopg[binary]==3.3.6",
+]
+# Challenge R5 part 3 (bonus): XGBoost and Optuna. This group also runs without the base project.
+# XGBoost 3.4.1 (Apache-2.0) and Optuna 5.1.0 (MIT). The Linux CPU wheel avoids CUDA downloads.
+boost = [
+    "xgboost==3.4.1; sys_platform != 'linux'",
+    "xgboost-cpu==3.4.1; sys_platform == 'linux'",
+    "duckdb>=1.4",
+    "pandas>=2.2",
+    "numpy>=2",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.5",
+    "optuna==5.1.0",
+]
+# Challenge R14 (defect inspection at the edge): `uv sync --group vision`. torch is a base dependency.
+# onnx 1.23.2 (Apache-2.0, 2026-10-06), onnxruntime 1.32.0 (MIT, 2026-11-13), onnxscript 0.7.2 (MIT, 2026-09-09).
+vision = [
+    "onnx==1.23.2",
+    "onnxruntime==1.32.0",
+    "onnxscript==0.7.2",
+]
+
+# Challenge R10 (attack your own assistant): `uv sync --group redteam`. Only needed if you scan model files with picklescan.
+# Optional alternatives, not installed here: ModelScan (`uvx modelscan==0.8.8`), garak and PyRIT (see the guide).
+redteam = ["picklescan==1.0.5"]
 
 [tool.uv]
 package = false
-# transitive dependencies of the `llm` group: keep them at versions that are at least two weeks old (no brand-new releases in the lock)
-constraint-dependencies = ["regex<=2026.9.29", "typer<=0.27.3"]
+default-groups = ["dev", "agents"]
+# Keep these transitive dependencies off brand-new releases (at least two weeks old).
+constraint-dependencies = ["regex<=2026.9.29", "typer<=0.27.3", "flatbuffers<=25.12.19", "onnx-ir<=1.1.0"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

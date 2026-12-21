@@ -76,4 +76,4 @@ Write the formula and the assumptions (how many hours a day each service is on) 
 ## On a real job
 This document would be a large ADR or a *design doc* reviewed by architecture, security and finance, with a measured proof of concept before deciding.
 
-→ Back to the [challenges index](README.md)
+→ Next: [R11 · One gateway for every model](R11_model_gateway.md) · Back to the [challenges index](README.md)

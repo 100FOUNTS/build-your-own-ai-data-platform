@@ -1,0 +1,6 @@
+**
+!ot/
+!ot/**
+!sim/
+!sim/physics.py
+**/__pycache__

@@ -4,6 +4,26 @@
 **Tools:** Spark, Apache Iceberg, DuckDB, dbt, local S3 storage (SeaweedFS; MinIO no longer gets patches), SQL.
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 3 <mode>`
 
+## The request
+
+> Forwarded email from Leena, reliability analyst. I need last quarter's pump history alongside the live readings.
+> The modeling team needs one row per pump per day, and my crew wants to see what happened by the hour. Use the
+> plant's day if that makes matching easier. The only work orders we can pull are in Postgres, and there's no cluster
+> budget for each analyst to run their own joins.
+
+1. Which day should the model use, and what goes into each hour?
+2. What should happen if we load the same readings twice?
+3. How will we tell whether a day was followed by a failure?
+
+<details><summary>Leena's follow-up</summary>
+
+Use UTC for this dataset so all consumers agree. Keep only good readings in the hourly aggregates. Follow the table
+below for daily features, including the rules for when the pump is running. Both ingestion jobs must be safe to rerun.
+Join the corrective work orders from Postgres using the seven-day window below. Leave the label empty where the
+history ends too soon to know the outcome.
+
+</details>
+
 ## What you will build
 - **Two Spark jobs** that write to an **Iceberg** table: `backfill_history.py` (loads the 90-day history) and `stream_to_bronze.py`
   (consumes `plant.readings.clean` from Kafka with Structured Streaming).
@@ -67,9 +87,46 @@ Table `lake.<ns>.readings`: `msg_id string, asset_id string, plant string, ts ti
 5. **dbt**: write `dbt_project.yml` and `profiles.yml` (extensions `httpfs`, `iceberg`, `postgres`; `ATTACH` both), the two models, `schema.yml` with tests and a singular test of the grain.
 6. Compare your features with your own pandas computation for **one** asset and **one** week. If they don't match, that is where the learning is.
 
+## Essential path
+
+Allow 2–3 hours. Start the lake and streaming services with `make up-lake up-stream` and do the batch backfill in step 2.
+Load the 90 days into the Iceberg `readings` table with the agreed columns and day partition. Run it
+twice and confirm the second run leaves the row count unchanged. Run `make check-3 DEPTH=essential`.
+The check uses Spark and the lake services. It does not need the Kafka consumer, streaming job,
+Postgres seeds, or the dbt silver and gold models. Those are part of the full check.
+
 ## How you will know you are done
 `make check-3` runs your Spark jobs in a temporary namespace (backfill twice; streaming with 3,120 messages of which 3,000 are unique, again, and then with more messages), counts rows with PyIceberg and checks the partitioning. Then it runs your `dbt build`
 against that namespace and a temporary Postgres database and compares **all** your gold columns with the independent computation.
+
+## When it breaks
+
+Run `make incident N=3`, then `uv run python .incidents/m03/reproduce.py` from the repo root. A daily water report
+disagrees with the plant's signed totals after a late file delivery. Compare the reported days with
+`.incidents/m03/dispatch.csv` and the original and reissued exports. This separate report uses DuckDB and follows
+the plant calendar in `handover.txt`. It needs no services or course data.
+
+Repair `report.py` in the sandbox. Keep its command line and report format. A reissued file is the plant's full
+export for that day. Reconcile the affected days and check that days outside the reload still agree.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m03.md`.
+Include an example showing exactly what changed. Run `make incident-check N=3`.
+`make incident-reset N=3` rebuilds the sandbox and keeps your note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to describe the data changes, why the
+feature definitions matter, your comparison against a reference calculation, the reload risk, and rollback.
+In `notes/m03_decisions.md`, record a choice about the backfill or a model's grain. A reviewer may ask how you
+verified that repeating a load leaves the feature values as well as the row counts unchanged.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Spark in one container | Spark on a managed cluster | Plan shuffle capacity and investigate uneven partitions when one task takes much longer than the others. |
+| SeaweedFS on your laptop | S3-compatible object storage shared by teams | Request rates, access policies, and storage lifecycle affect how you run a backfill. |
+| DuckDB and a local dbt target | Separate development and production transformation targets | Review model changes in an isolated schema before rebuilding tables that other teams read. |
 
 ## Your turn (walkthrough mode)
 On your own, add a singular dbt test in `pipelines/dbt/tests/` that rejects `readings_hourly` rows where `value_mean` lies outside `value_min` and `value_max`.

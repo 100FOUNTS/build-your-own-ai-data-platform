@@ -5,6 +5,28 @@
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 13 <mode>`
 **Memory:** Docker ≈ 8 GB is enough, but not with other modules running: the check starts a second kind cluster (~1.5 GB with the add-ons) and deletes it at the end. Look at `docker stats --no-stream` before you start.
 
+## The request
+
+> **Release meeting, Morgan, platform release lead**
+>
+> Last Friday we could build the API, but nobody could say which image was actually running or who
+> owned the checks. I'd like emergencies to move faster, so someone suggested keeping a manual patch
+> path. Operations wants every release and rollback visible later. We can use the local registry and
+> Git server for the demo. There is no budget for a paid scanner or a new portal.
+
+1. What evidence should block an image before it reaches the cluster?
+2. Where should desired deployment changes live, and how does a new version get traffic?
+3. What should a teammate be able to find in the catalog during a handover?
+
+<details><summary>Decisions Morgan recorded at the end of the meeting</summary>
+
+Use the CI, scan, SBOM, signing and admission checks in the contract, with version pins and no private
+keys in Git. Publish desired deployment changes to Git and let Argo CD reconcile them. Give a canary
+a small share of traffic first and make it prove a real request works before it takes over. The catalog
+should show what the services do, their owners, interfaces and dependencies.
+
+</details>
+
 ## What you will build
 1. **`.github/workflows/ci.yml`**: the continuous integration pipeline — lint, Python tests, frontend tests and build, infrastructure validation (OpenTofu), Kubernetes manifest validation, building the three images in parallel, a **`code-scan` job** and a **supply-chain job** for the API image.
 2. **Code scanning**: **`scripts/code_scan.sh`** runs **Semgrep CE** (insecure code patterns; blocks on ERROR findings) and **Gitleaks** (leaked credentials; blocks on any leak), both pinned.
@@ -111,6 +133,16 @@ Argo CD delivers it: an `Application` in `deploy/argocd/` (for instance `applica
 14. **The canary through Argo CD**: add the second `Application` (its own namespace), `make gitops-push`, and watch Argo create the Rollout. Remember Argo prunes what is not in Git: you do not run the Rollout by hand any more.
 15. **Catalog**: describe your system the way the platform team would. Draw the dependency graph in `notes/` and compare it with your YAML.
 
+## Essential path
+
+Allow 2–3 hours. Write `.github/workflows/ci.yml` from the CI contract. Set the feedback triggers,
+read-only permissions, cancellation, job timeouts, caching and action pins. Wire the lint and test jobs
+and the three-service image build matrix so the build waits for the checks. Add the other job definitions
+from the contract as you lay out the pipeline. Run `make check-13 DEPTH=essential` to check the workflow
+structure without starting Docker or a cluster. The Essential check does not execute the workflow.
+Finishing the scans, signing and verifying images, GitOps, admission, canary rollback and Backstage
+belongs to the full check.
+
 ## How you will know you are done
 `make check-13` validates your workflow (security and structure rules, SHA pinning, the supply-chain and code-scan jobs, **actionlint** and `act -l`), that **no private key is in the repository**, your catalog (schema and references), your `Application`, your Kyverno policy (scope, mode, key) and your canary manifests (steps, services, analysis, hardening).
 
@@ -131,6 +163,39 @@ For the last two features it creates its **own throwaway kind cluster** (`chk-m1
 - **Admission, for real**: it installs Kyverno (pinned), applies *your* policy with a fresh public key swapped in, and uses **the image your `supply_chain.sh` signed**: it must be **admitted and pinned to its digest**; an unsigned image, a signed tag **re-pointed** to unsigned content and an image signed by **another key** must be **refused by Kyverno**; and an image that is not the plant's must be left alone.
 
 The first run downloads the vulnerability database, the Kyverno and Rollouts images and the kind node image (needs network).
+
+## When it breaks
+
+Run `make incident N=13`. Read `.incidents/m13/handoff.log`, then from `.incidents/m13` run
+`uv run python reconcile.py request` to see what the dispatch desk gets. `uv run python reconcile.py sync` runs one
+controller cycle against the bare deploy repository in the sandbox. `live-image.txt` is the
+controller's current deployment. The `work/` checkout is where you can inspect deployment Git and
+publish a recovery on its `main`. No registry or Kubernetes cluster is needed for this incident.
+
+Restore the last working release by publishing a new Git change that pins the approved image digest.
+Keep the existing deployment history and controller. Use a sync and a request to verify the fix.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m13.md`.
+Include the build reference and evidence from Git and the controller. Run `make incident-check N=13`
+from the course repository for another test of convergence. `make incident-reset N=13` rebuilds the
+local deployment repositories and retains the incident note. The incident is optional and independent of
+module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain what your pipeline
+and rollout protect, why, the evidence that each gate can pass and fail, the release risk and how to
+roll back. In `notes/m13_decisions.md`, record one trade-off in the scan gate, rollout analysis or
+catalog. A reviewer may ask what happens after reconciliation if someone repairs the live deployment
+without recording the change in Git.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| `act -l` and local CI jobs | Hosted or self-hosted runners | Confirm runner permissions and registry access in the real workflow. |
+| A one-pass controller and a bare Git repository | A controller that reconciles continuously | During an incident, record the desired revision and confirm which revision the controller applied. |
+| A toy build record and a local registry for the module | A registry with image retention rules | Keep rollback images available by digest for the window in which you might need them. |
 
 ## Your turn (walkthrough mode)
 On your own, add a named step to `.github/workflows/ci.yml` that validates `deploy/k8s/overlays/canary` with `kubectl kustomize`, before image builds.

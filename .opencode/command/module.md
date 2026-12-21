@@ -1,7 +1,7 @@
 ---
 description: "Starts module N in the learner's mode (solo, guided or walkthrough; default guided)"
 ---
-The learner wants to start **module $ARGUMENTS**. Read the file in `guide/` whose name starts with that module's two-digit number (for example `guide/03_lakehouse.md` for 3). If it is a challenge (`R1`…`R9`), read `guide/challenges/RN_*.md`.
+The learner wants to start **module $ARGUMENTS**. Read the file in `guide/` whose name starts with that module's two-digit number (for example `guide/03_lakehouse.md` for 3). If it is a challenge (`RN`), read `guide/challenges/RN_*.md`.
 
 Then read the module's **rules file** if one exists: `.claude/rules/m15.md` for modules 15, 16 and 17 (client hidden facts), plus `m16.md` for 16, `m18.md` for 18, `r08.md` for R8. Follow it for the whole session.
 
@@ -9,6 +9,8 @@ Then read the module's **rules file** if one exists: `.claude/rules/m15.md` for 
 
 First read the module's **mode**: run `make modes` (or read `modes.json` at the repo root; a missing file or key means `guided`). Say it in one line and how to change it (`/mode $ARGUMENTS <solo|guided|walkthrough>`). Then, in the learner's language, follow the branch for that mode.
 In every mode, check that the **services** the module needs are up (`make ps`) and help with the environment if needed (that part you may do for them).
+
+For modules with an incident, use **The request** to frame the work. In guided and walkthrough, ask what they would clarify before opening the ticket answers. Point to **When it breaks** as optional and **Deliver it** when they are ready to hand off. Never reveal the cause or write the incident repair. In solo and guided, keep the incident builders and self-tests out of your context.
 
 ## solo
 Your whole reply is one paragraph of at most 4 lines: what they build, the contract in one sentence, `make check-$ARGUMENTS`, `/hint $ARGUMENTS`. No bullet list, no Docker/service report unless a needed service is down, no closing line.

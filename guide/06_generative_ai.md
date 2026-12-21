@@ -4,6 +4,26 @@
 **Tools:** LLMs, embeddings, RAG, **pgvector** (Qdrant for comparison), **LangGraph**, **MCP**, **evals (retrieval and LLM-as-judge) and guardrails** (the gap most AI courses leave open), **OWASP** vocabulary for AI risks.
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 6 <mode>`
 
+## The request
+
+> Ticket from Leila, the maintenance planner. We lose time looking up the same manual pages at every handover.
+> Can we give the night shift an assistant? It should answer quickly, and I'd like it to open a work order
+> when it spots something we missed. I can spare one technician to review examples this week. The manuals
+> are already on the plant network and there is no budget for a hosted model.
+
+1. What should a technician see when a manual answers the question, or when none of the manuals do?
+2. Who decides whether a suggested work order gets created, and who else needs the lookup tools?
+3. What evidence should be ready before anyone depends on the assistant?
+
+<details><summary>Leila's replies on the ticket</summary>
+
+Show the manual citations and say when the available manuals don't answer. The assistant can look things up and propose
+a work order, but a person must approve the write. Expose the lookups to other AI clients through MCP. Use the local
+manuals and labelled examples to measure retrieval and answer faithfulness. Check the judge against the human labels
+and make the checks fail when quality falls below the agreed minimums. Exercise the guardrails with ordinary and unsafe requests.
+
+</details>
+
 ## What you will build
 A reliability assistant **you can trust**:
 1. **RAG** over 12 maintenance manuals: chunk → embeddings (Ollama) → **pgvector** with an HNSW index → search.
@@ -76,9 +96,49 @@ Errors are clear messages (e.g. “asset not found”), not exceptions.
 6. **MCP**: three tools. Test it with the SDK client (`mcp.client.stdio`).
 7. *(Bonus)* **Qdrant**: index the same thing in a dedicated vector database and compare results, latency and what you would have to operate. When would it be worth it?
 
+## Essential path
+
+Allow 2–3 hours. Build the read-only tool loop in `genai/agent.py` from the Agent contract. Give it a scripted
+model and a fake `search_manuals` tool that returns one short manual excerpt. Check that the agent answers
+after the call, records the tool step, can recover from an unknown tool, and stops at the configured step
+limit. Run `make check-6 DEPTH=essential`. This slice needs no Postgres or Ollama. The real retrieval index,
+guardrails, approval for writes, evaluation runner, and MCP server belong to the full check. Keep writes
+disabled while trying this path.
+
 ## How you will know you are done
 `make check-6` builds a temporary database with your migrations, runs YOUR ingest with real Ollama, measures hit@3 against the 24 questions, evaluates your guardrails with visible **and hidden** cases,
 runs your **judge** on 52 human-labelled answers (agreement, bad ones caught, good ones accepted, repeatability), runs your runner (answers judged with real Ollama; with impossible minimums to see whether it breaks CI; it watches that the judge really calls the model at temperature 0), compares your **per-OWASP-category block rates** with a recomputation, tests your agent with a **simulated LLM** (deterministic: no dependence on a model) and starts your MCP server with a real MCP client.
+
+## When it breaks
+
+Run `make incident N=6`. In `.incidents/m06`, run `uv run python replay.py` to repeat a workshop lookup against a small
+export. The assistant named in the ticket and the one in this sandbox are separate. The replay uses a deterministic
+local embedder and needs no Ollama or database.
+
+Compare the citations with the workshop copy named in the replay and trace where the excerpts came from.
+Repair `assistant.py` so every citation comes from the published index release for the requested pump. Keep
+the result limit and the no-match response. Verify that an equally relevant excerpt from another pump or an
+unpublished release stays out of the answer.
+
+Use **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m06.md`. Include the
+before-and-after citations and say what evidence you would collect on the next re-index.
+`make incident-check N=6` tries other questions and index exports. `make incident-reset N=6` rebuilds the sandbox
+and keeps the note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain what changed, why, the retrieval
+and faithfulness results, the risk of a bad release, and how you would roll it back. In `notes/m06_decisions.md`,
+record one retrieval or evaluation trade-off. A reviewer may ask to see a question where retrieval passed but
+the answer still failed the faithfulness check.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| JSON index export in the incident | Versioned vector collections or tables | Keep the previous collection available while switching the live pointer to a validated build. |
+| Local Ollama on a fixed corpus | Inference endpoints and a document publishing process | Track which embedding model generated each collection and schedule capacity for a rebuild. |
+| One local MCP client over stdio | Multiple clients with different permissions | Limit what each client can read and test the limits with an account that has fewer permissions. |
 
 ## Your turn (walkthrough mode)
 On your own, extend `genai/evals/run.py` to report the `doc_id`s retrieved for each evaluated question, alongside the existing aggregate metrics.
@@ -148,6 +208,6 @@ The current SDK (v2) exposes `from mcp.server.mcpserver import MCPServer`; tools
 You add *LLM-as-judge* for **relevance** and other rubrics (recalibrating each one against fresh human labels, because the judge and the data drift), *tracing* of every agent step (module 10 helps here), prompt and model versioning, and continuous evaluation in production on real samples.
 **Courses:** *LLM Zoomcamp* (evaluated and monitored RAG), the *Hugging Face Agents Course*, and DeepLearning.AI's short courses on LangGraph and MCP (check whether they are still free).
 
-**Industry challenges (optional, once this module is green):** [R7 · Text-to-SQL](challenges/R7_text2sql.md). Index: [`challenges/README.md`](challenges/README.md).
+**Industry challenges (optional, once this module is green):** [R7 · Text-to-SQL](challenges/R7_text2sql.md) · [R10 · Attack your own assistant](challenges/R10_attack_your_assistant.md) · [R11 · One gateway for every model](challenges/R11_model_gateway.md). Index: [`challenges/README.md`](challenges/README.md).
 
 → Next: [`07_backend.md`](07_backend.md)

@@ -1,0 +1,20 @@
+{"id": "frozen-01", "prompt": "One blue lamp on test cart dark. Adjacent green lamp still lit.", "a": "Blue lamp dark, green lamp lit.", "b": "Test cart lost power.", "answer": "a", "task": "preference"}
+{"id": "frozen-02", "prompt": "Handheld reader shows code 13. Screen partly obscured by tape.", "a": "The reader reported a jam.", "b": "Reader appeared to show code 13. Tape obscured part of display.", "answer": "b", "task": "preference"}
+{"id": "frozen-03", "prompt": "Clamp slipped on trial part. Clamp and part both changed for the second trial.", "a": "Clamp slipped once. Two things changed before the second trial.", "b": "The first part was the cause.", "answer": "a", "task": "preference"}
+{"id": "frozen-04", "prompt": "Lift display read 50 while reference block was marked 40. Block calibration unknown.", "a": "Lift display is wrong by exactly 10.", "b": "Display read 50 against a block marked 40. Block calibration unknown.", "answer": "b", "task": "preference"}
+{"id": "frozen-05", "prompt": "Window fogged at 09:00. Looks clear in picture at 09:10.", "a": "Window fogged at 09:00 and appeared clear at 09:10.", "b": "Window stayed fogged for exactly ten minutes.", "answer": "a", "task": "preference"}
+{"id": "frozen-06", "prompt": "Spare idler made noise when turned by hand. No running test.", "a": "Spare idler's bearing has failed because of corrosion.", "b": "Idler noisy by hand, with no running test.", "answer": "b", "task": "preference"}
+{"id": "frozen-07", "prompt": "Ticket says bin 3; photo caption says bin 5. Same date.", "a": "Bin number differs between ticket and caption.", "b": "The ticket should have said bin 5.", "answer": "a", "task": "preference"}
+{"id": "frozen-08", "prompt": "Packing scale 0.2 kg higher than yesterday with tray on. Different tray today.", "a": "Scale calibration drifted by 0.2 kg overnight.", "b": "Scale read 0.2 kg higher with a different tray.", "answer": "b", "task": "preference"}
+{"id": "frozen-09", "prompt": "Single crease on sample from oven exit. No samples taken before oven.", "a": "One crease seen after oven. Where it formed is unknown.", "b": "The oven caused the crease.", "answer": "a", "task": "preference"}
+{"id": "frozen-10", "prompt": "Clock was reset after unplugging reader. Time before reset unknown.", "a": "Reader clock had drifted by one hour.", "b": "Reader clock reset after unplugging.", "answer": "b", "task": "preference"}
+{"id": "frozen-11", "prompt": "Worn paint along latch edge. Latch held on two trials.", "a": "Paint worn at latch edge. Latch held twice.", "b": "Worn latch failed both trials.", "answer": "a", "task": "preference"}
+{"id": "frozen-12", "prompt": "Roller coasted after stop signal. No elapsed time measured.", "a": "Roller coasted for twelve seconds after the stop signal.", "b": "Roller coasted after stop signal. Duration unknown.", "answer": "b", "task": "preference"}
+{"id": "arithmetic-01", "task": "regression", "prompt": "What is 6 plus 7? Give only the number.", "a": "13", "b": "14", "answer": "a"}
+{"id": "arithmetic-02", "task": "regression", "prompt": "What is 9 minus 6? Give only the number.", "a": "2", "b": "3", "answer": "b"}
+{"id": "arithmetic-03", "task": "regression", "prompt": "What is 3 times 4? Give only the number.", "a": "12", "b": "7", "answer": "a"}
+{"id": "arithmetic-04", "task": "regression", "prompt": "What is 14 divided by 2? Give only the number.", "a": "6", "b": "7", "answer": "b"}
+{"id": "arithmetic-05", "task": "regression", "prompt": "Which number is smaller, 4 or 7? Give only the number.", "a": "4", "b": "7", "answer": "a"}
+{"id": "arithmetic-06", "task": "regression", "prompt": "What number comes after 11? Give only the number.", "a": "10", "b": "12", "answer": "b"}
+{"id": "arithmetic-07", "task": "regression", "prompt": "What is 2 plus 2 plus 2? Give only the number.", "a": "6", "b": "8", "answer": "a"}
+{"id": "arithmetic-08", "task": "regression", "prompt": "What is 20 minus 5? Give only the number.", "a": "25", "b": "15", "answer": "b"}

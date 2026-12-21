@@ -4,6 +4,26 @@
 **Tools:** FastAPI, Pydantic, Node.js, TypeScript, REST APIs, testing, Redis (cache), Kafka.
 **Mode:** solo, guided or walkthrough — see [modes](modes.md) · set it with `/mode 7 <mode>`
 
+## The request
+
+> 08:47, Diego from dispatch, in team chat. The shift board has a CSV on one side and a separate log for
+> alerts. Could we get one backend feed by Friday? Put the worst pumps first. Updates should be live,
+> although an engineer told me the risk figure can be a few seconds behind. I can test the board on
+> Thursday afternoon. The database and streaming teams can give us access to what we already run.
+
+1. Which reads and writes does the board need, and what should happen when a client sends bad data?
+2. Which updates need to go out right away, and how long can risk be cached?
+3. What should a busy client or a gateway that's still starting see?
+
+<details><summary>Diego's follow-up in chat</summary>
+
+The board needs fleet, detail, risk and history, plus work orders and alerts. Reject bad input and distinguish
+it from a missing record. Serve the latest risk with a cache of up to 30 seconds. Save alerts and send them
+through Kafka so the gateway can forward them over SSE. Use the rate limit and retry response for busy clients
+and keep the gateway unready until it is consuming. The endpoint list below is the agreement for Thursday's test.
+
+</details>
+
 ## What you will build
 - **`services/api`**: a REST API (FastAPI) with assets, risk (cached in Valkey), history, work orders and alerts; strict validation with Pydantic,
   rate limiting and alert publishing to Kafka.
@@ -58,6 +78,36 @@ Also write **tests** in `services/api/tests/` (at least the Pydantic validations
 ## How you will know you are done
 `make check-7` starts YOUR real API with `uvicorn` against a temporary database (and a new alerts topic), tests every endpoint and every error case, checks the cache and the TTL **in Valkey**, the Kafka message and the 429.
 Then it runs `npm ci && npm run build` on your gateway, starts it, connects over SSE, publishes an alert to Kafka and waits to receive it.
+
+## When it breaks
+
+Run `make incident N=7`, then run `uv run python replay.py` inside `.incidents/m07` with the course's Python
+environment. The replay walks through a dispatch shift against an inherited FastAPI stock service. The status
+codes in the replay stand in for the shift log. The pool is a simulator and skips the time spent waiting.
+
+Compare the requests before and after the first timeout. Repair `service.py` and replay a mix of successful
+and failed lookups in the same running app. Keep the API responses and make sure dispatch can still get stock
+counts while the feed sometimes fails.
+
+Write **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention** in `notes/incident_m07.md`. Include
+the request sequence and one measurement that would warn you before the first timeout. Run
+`make incident-check N=7` to verify the workload and `make incident-reset N=7` to rebuild the sandbox
+while keeping your note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain the API and gateway changes,
+why dispatch needs them, the test evidence, the risk to clients, and how to roll back. In `notes/m07_decisions.md`,
+record what a client should see if Kafka is down when an alert is posted and what trade-off you accepted.
+A reviewer may ask how you checked that a saved alert also reached an SSE client.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| Fake stock pool | Database or upstream client pool per worker | Size the pool against the service's connection budget and measure checkout waits under load. |
+| One Uvicorn process and one Node gateway | Multiple workers and gateway replicas | Account for connections held by each replica and exercise shutdown with streams still open. |
+| Local Kafka topic | Shared Kafka cluster with topic owners | Coordinate retention and permissions, and rehearse a broker interruption before the route goes live. |
 
 ## Your turn (walkthrough mode)
 On your own, make the risk-cache TTL configurable through `RISK_CACHE_TTL_SECONDS` in `services/api`, defaulting to 30 and bounded to 1–30 seconds.

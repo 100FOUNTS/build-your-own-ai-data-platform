@@ -6,6 +6,25 @@
 **Hardware:** Apple Silicon with 16 GB is the comfortable setup (training takes minutes). Linux/Windows/Intel Macs work through a documented CPU path, slower (see "CPU path").
 **Part 2 of the exercise, "The second plant"**: modules 15–18 are about PLT02. They can be done in any order after module 4; this one needs nothing from module 15.
 
+## The request
+
+> Notes from the spares review, recorded by Neha, maintenance analyst. The planner wants a count of what
+> crews actually replaced. A search for “seal” includes notes where the seal checked out fine. Training a small
+> model sounds promising, but I can't book more labelling time this week or send the notes off site. Show me
+> whether training earns its keep with the labels we already have.
+
+1. What should one note turn into for the planner?
+2. What should the fine-tune have to beat?
+3. How do we compare the systems while keeping the notes on site?
+
+<details><summary>Agreed before the meeting ended</summary>
+
+Return one object with component, cause and action in the agreed vocabulary. Compare rules, few-shot prompting
+and a local LoRA adapter on the same dev split. Log per-field macro-F1 and the JSON-valid rate in MLflow, and
+include the costs and mistakes in the comparison. The module check runs a separate evaluation.
+
+</details>
+
 ## What you will build
 A small language model that reads a note like
 
@@ -82,6 +101,34 @@ from plt02 import schema                           # schema.SYSTEM_PROMPT, schem
 
 ## How you will know you are done
 `make check-16` feeds the 150 hidden notes to **your** `predict` command three times (rules, few-shot, LoRA), parses `raw`, recomputes every metric, and then compares them with what you logged to MLflow (a big gap means invented or stale numbers). It also checks that `train.jsonl` doesn't contain the hidden notes (by id or by text) and that nothing claims to be a human label that isn't. The LoRA system must be valid JSON ≥ 98 % of the time, reach the F1 floors, and beat few-shot by a margin. Needs Ollama running (`ollama serve`, `qwen3:0.6b` pulled) and `make up-lake`. On the validation M4 Max, the warm-cache check took about 54 seconds; cold model downloads and setup can take 10–25 minutes. CPU-only: an estimated ~45 minutes (not timed in this validation).
+
+## When it breaks
+
+Run `make incident N=16` and open `.incidents/m16`. Read `release.txt` and run
+`uv run python prepare.py batch.jsonl output`. This workshop batch is separate from the module data.
+Inspect the source and both prepared splits. Work out why the higher dev score is hard to trust and why
+one kind of label appears wrong in the fresh review. Repair the batch builder and preserve the output filenames
+and row shape. No training is needed.
+
+In `notes/incident_m16.md`, use **Impact**, **Timeline**, **Root cause**, **Fix**, and **Prevention**.
+Cite an example from the export for each problem. Explain what would have to be measured again before
+using the candidate. From the repo root, run `make incident-check N=16`. `make incident-reset N=16` rebuilds
+the sandbox and keeps your note. The incident is optional and independent of module mastery.
+
+## Deliver it
+
+Use the [pull request template](../.github/pull_request_template.md) to explain the three systems, why the comparison
+matters, how you verified it, the risk of deploying the chosen system, and how you would restore the previous one.
+Record the choice and its trade-off in `notes/m16_results.md`. A reviewer may ask whether rerunning an evaluation
+today would use the same notes, labels and prompt as the reported run.
+
+## Local versus real
+
+| Here | At work | What changes |
+|---|---|---|
+| JSONL train and dev files | Versioned datasets with restricted access | A run points to exact revisions of the records, split and label vocabulary. |
+| MLflow on your laptop | A shared tracking server and artifact store | A teammate can reproduce a run from its code revision and data version. |
+| One local adapter run | A repeatable training job on reserved hardware | Track runtime and memory so a colleague can rerun it within the compute budget. |
 
 ## Your turn (walkthrough mode)
 On your own, extend your dev evaluator under `ml/notes_llm/` to report per-class F1 for the rules baseline, alongside the existing macro-F1.

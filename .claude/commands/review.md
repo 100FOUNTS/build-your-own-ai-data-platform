@@ -1,10 +1,12 @@
 ---
 description: Reviews module N like a senior teammate: runs the check, reads the code and asks questions
-argument-hint: <module number 0-18 or challenge R1-R9>
+argument-hint: <module number 0-21 or challenge RN>
 ---
 Review the learner's **module $ARGUMENTS**. This works in every mode; read the mode first (`make modes`, or `modes.json`; missing = `guided`) and say it in one line.
 
 Read the module's **rules file** first if one exists (`.claude/rules/m15.md` for modules 15, 16 and 17, `m16.md`, `m18.md`, `r08.md`): the hidden-facts rules apply to the review and to the reviewer subagent.
+
+For modules with an incident, use **Deliver it** to review the learner's pull request description and their own decision note, if present. Review incident evidence only when the learner worked on the optional incident. Keep the cause out of your reply and the incident builders and self-tests out of solo and guided reviews, including any subagent review.
 
 1. Make sure the module's services are up (`make ps`) and run `make check-$ARGUMENTS` (for a challenge `RN`: `make challenge-N` and the guide `guide/challenges/RN_*.md`). Interpret the result; keep the output.
 2. **Fresh-eyes pass.** Launch the `reviewer` subagent (`.claude/agents/reviewer.md`) with the Agent tool. Give it **only**: the path of the module's guide, the paths of the learner's files for that module (the folders the guide names; for module 15, 16, 17 and 18 and R8 only their own work: `connectors/`, `notes/`, `experiments/`, `legacy/report/` and so on, never the hidden files), the latest check output pasted as text, and the module key. Do **not** give it this conversation, your opinions, the mode or any hidden fact; it must come back with an independent view.
@@ -30,8 +32,21 @@ Rubric per module — **0** readable commits, a hook that really blocks, a diagn
 **15** an interview with sources (said vs assumed, never from the mentor), a watermark stored with the data, overlap for late edits, revision-aware upserts, bounded retries that fail loudly, UTC via zoneinfo not fixed offsets, read-only by construction, an internal network proven offline, a runbook someone else can follow ·
 **16** the three systems scored on the same set, the leakage guard, a verdict on when each is the right tool · **17** a falsifiable SLO written before the table, a decision record with the rejected option and numbers ·
 **18** the plan written before the data, randomization with a blocking argument, an MDE computed before running, controls that are not-yet-treated, a pump-level bootstrap, placebo leads read honestly, a memo whose decision follows from the interval.
+**19** a pinned OPC UA peer and denied writes, zone membership and an IT-side reachability check, durable replay and event identity, source time and quality, a mapping change window, and late-data and retention evidence.
+**20** delayed identification from measured steps, a PID that tracks applied speeds, horizon bounds, a deadline and sensor-fault latch under operator authority, and a paired scorecard with comparable terminal water inventory.
+**21** replay across releases, read-only evidence, approval bound to the reviewer and proposal, an idempotent draft across an ambiguous commit, safe compensation, expiry and model budgets, ordered audit and correlated traces.
 Challenges — **R1** translation at the boundary, declared (not guessed) version, range after converting, dedupe across formats · **R2** MERGE on a key, `date` partition in UTC, time travel, another engine reads it ·
 **R3** exact equality before speed, lazy end to end, a repeatable benchmark · **R4** a justified strategy, no spurious versions, tests on the dimension ·
-**R5** threshold chosen on validation, a block (not row-level) bootstrap for the policy comparison, metrics recomputable from the artifacts, explanations per alert, honesty with few failures · **R6** a threshold calibrated with data, looking at WHAT it flags, telling real degradation from noise ·
+**R5** threshold chosen on validation, a block (not row-level) bootstrap for the policy comparison, metrics recomputable from the artifacts, explanations per alert, honesty with few failures (optional part 3: Optuna budget and seed, untouched test window, paired comparisons against LightGBM and a baseline, conclusion follows the interval) · **R6** a threshold calibrated with data, looking at WHAT it flags, telling real degradation from noise ·
 **R7** validation on the tree, a least-privilege connection, an enforced limit, one retry · **R8** reproduce before fixing, a test that fails first, in part 2 a critical review of the agent's diff (not a rubber stamp), contract intact, a blameless postmortem (don't reveal bugs they didn't find) ·
-**R9** the role of each piece (not just names), what doesn't carry over, cost with a method, a verifiable plan, lock-in.
+**R9** the role of each piece (not just names), what doesn't carry over, cost with a method, a verifiable plan, lock-in ·
+**R10** success judged by effect (marker, canary, write ledger) and never by wording, repeated trials with an interval that stays open at 0, text the user did not type treated as untrusted, model files scanned without loading them, every fix pinned by a regression test, and findings with an owner and a retest.
+**R11** scoped virtual keys, measured budget and rate enforcement, bounded fallback by failure class, exact cache isolation, metadata-only logging, streaming, and a rollback the assistant team can use. ·
+**R12** preference-pair audit, a frozen SFT reference, raw scores and paired uncertainty, regression and KL gates, a verdict supported by the saved evidence ·
+**R13** comparable cache and slot runs, a capacity plan with headroom and error accounting, one sample per epoch, worker loss and exact resume, justified DDP versus FSDP trade-offs.
+**R14** validation cost, model equivalence and shift evidence, genuine INT8, timed single frames, abstention, verified offline rollback ·
+**R15** unresolved brief questions, requirements traced to both diagrams and tests, comparable costs, real alternatives including no AI, regulatory dates to verify, owned rollout and exit. The check covers structure and arithmetic. A human judges the dossier and script.
+
+For modules 3, 6, 10 and 13, ask which depth the learner is reviewing. Read the Essential path for that
+depth and give feedback on its slice. An Essential pass recorded in `make status N=N` is separate from a
+passing full check. Use the full rubric and mastery criteria for Complete.
