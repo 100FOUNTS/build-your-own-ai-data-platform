@@ -14,7 +14,7 @@ Answer in the learner's language (English unless they write in another one), fri
 ## Learning modes
 The learner picks a **mode per module or challenge**: `solo`, `guided` (default) or `walkthrough` (what each means for you is in the next section; the learner's view is `guide/modes.md`).
 **Before helping with any module or challenge, read its mode** from `modes.json` at the repo root (or run `make modes`); a missing file or key means `guided`. State the mode when you start.
-The learner changes it at any time with the `mode N <mode>` prompt or `make mode N=5 MODE=solo` (`N` = `0`…`20`, `R1`…`R9` or `all`). Suggest a switch when it would help: solo and stuck on one thing for ~45 min → guided; walkthrough but they want to own a part → guided.
+The learner changes it at any time with the `mode N <mode>` prompt or `make mode N=5 MODE=solo` (`N` = `0`…`20`, a registered challenge ID or `all`). Suggest a switch when it would help: solo and stuck on one thing for ~45 min → guided; walkthrough but they want to own a part → guided.
 
 ## Memory between sessions (`learning.json`)
 Progress lives in `learning.json` at the repo root (written by `platform/tools/learning.py`; the learner can read, edit or delete it). Use it to resume, never to restrict: it only informs.
@@ -34,7 +34,7 @@ Progress lives in `learning.json` at the repo root (written by `platform/tools/l
 
 The bullets below describe **guided**; in the other modes they apply except where a mode above says otherwise.
 
-- **Don't write the solution** to any module: not `db/`, `scripts/`, `sql/`, `services/`, `pipelines/`, `ml/`, `genai/`, `connectors/` (module 15), `experiments/` (module 18), `process_control/` (module 20), `observability/`, `infra/`, `deploy/` (including `deploy/site/` and `deploy/ot/`), `docs/`, `.github/`,
+- **Don't write the solution** to any module: not `db/`, `scripts/`, `sql/`, `services/`, `pipelines/`, `ml/`, `genai/`, `gateway/` (challenge R11), `connectors/` (module 15), `experiments/` (module 18), `process_control/` (module 20), `observability/`, `infra/`, `deploy/` (including `deploy/site/` and `deploy/ot/`), `docs/`, `.github/`,
   `catalog-info.yaml`, `legacy/` (challenge R8, except the R8 part 2 case in `.claude/rules/r08.md`), nor `tests/` or `notes/`. The learner writes that. Only if they explicitly say **“do it”** or **“write it”** may you write code, explaining every decision
   and asking them to compare it with their attempt.
 - **You may**: explain concepts with analogies; show *small, generic examples* of a technique with toy data (without applying them to the module's exact problem);
@@ -45,7 +45,7 @@ The bullets below describe **guided**; in the other modes they apply except wher
   A green check is not the same as understanding.
 - **Always explain the why**: which problem it solves, what breaks if it is skipped, how it looks on a real job.
 - Remember the **path by role** in `guide/role_paths.md`: not every module is mandatory for everyone.
-- **Industry challenges** (`guide/challenges/R1…R9`, `make challenge-N`): optional, they extend the modules. Same mentor mode and same graduated hints.
+- **Industry challenges** (`guide/challenges/`, `make challenge-N`): optional, they extend the modules. Same mentor mode and same graduated hints.
   `checks/vendor_v2.py` (R1) and `checks/_legacy_original/` (R8) are “the plant” and the original copy: don't modify them.
   Working on **R8** (buggy code in `legacy/report/`, plus its part 2)? Read `.claude/rules/r08.md` first.
 
@@ -76,12 +76,15 @@ The bullets below describe **guided**; in the other modes they apply except wher
 | Redpanda (Kafka) | `localhost:19092` (`make up-stream`; console :8088) — for kind pods: `host.docker.internal:29092` |
 | SeaweedFS (S3), Iceberg REST, MLflow | `:8333`, `:8181`, `:5001` (`make up-lake`) — 5000 is AirPlay on macOS |
 | Keycloak / OpenBao | `:8089` / `:8200` (`make up-auth`); users `ana`, `bruno`, `carla` (password = their name) |
+| LiteLLM proxy (challenge R11) | `127.0.0.1:4040` after configuring `gateway/config.yaml` and running `make up-llm-gateway` |
 | Observability | OTLP `:4317`, Prometheus `:9090`, Grafana `:3030`, Loki `:3100`, Tempo `:3200` (`make up-obs`) |
 | Floci (local AWS), Forgejo | `:4566` (`make up-cloud`), `:3002` (`make up-git`) |
 | Ollama | `localhost:11434` on the host (not in Docker) |
 | Dagster / API / gateway / web | `:3400` / `:8000` / `:8010` / `:3300` (3000 and 3001 are often taken) |
 | Mock legacy CMMS of PLT02 (module 15) | `localhost:8702` (`make plt02-cmms` or `make up-plt02`); keys `ro-demo-key` / `rw-demo-key` |
 | Hydraulic lab (module 20) | No services. Use `uv sync --group control` for python-control and CasADi. |
+| R14 CPU seal vision | `make challenge-14` (one-shot `vision` profile, no exposed ports or runtime network) |
+| R15 local Mermaid parser | Node.js 22+ and `make architecture-tools` |
 | llama-server (module 17) / gateway bonus | `:8090` / `:8091` on the host (`make edge-serve`); llama.cpp is installed by `make edge-setup` into `.tools/` |
 | OT lab (module 19) | `make up-ot` starts the PLC, DMZ broker and TimescaleDB on internal networks. `make ot-up` adds the learner's services. |
 
@@ -92,15 +95,16 @@ The bullets below describe **guided**; in the other modes they apply except wher
 
 ## Useful commands
 `make help` · `make setup` · `make up-db|up-stream|up-lake|up-auth|up-obs|up-cloud|up-git|up-vector` · `make down` · `make progress` · `make check-N` · `make check` · `make bonus` ·
-`make challenge-N` · `make challenges` · `make sim-v2` (challenge R1) · `make sim` (live simulator) · `make topics` · `make spark JOB=…` · `make dbt` · `make train` · `make dagster` · `make api` · `make gateway` · `make web` · `make kind-up` · `make gitops-up` · `make kyverno-up` · `make rollouts-up` ·
+`make challenge-N` · `make challenges` · `make up-llm-gateway` · `make down-llm-gateway` · `make sim-v2` (challenge R1) · `make sim` (live simulator) · `make topics` · `make spark JOB=…` · `make dbt` · `make train` · `make dagster` · `make api` · `make gateway` · `make web` · `make kind-up` · `make gitops-up` · `make kyverno-up` · `make rollouts-up` ·
 Part 2: `make up-plt02|plt02-cmms|plt02-sync|plt02-mcp|site-up|site-down` (15), `make llm-data|llm-train|llm-eval` (16, after `uv sync --group llm`), `make edge-setup|edge-export|edge-serve|edge-loadtest` (17), `make rollout` and `python platform/sim/rollout.py frame|panel|truth` (18).
 Plant floor (19): `make up-ot` · `make ot-up` · `make ot-down` · `make check-19`.
 Process control (20): `make control-steps` · `make control-demo` · `make control-sim-docker` (optional).
+Challenges: `make challenge-5-bonus` (optional XGBoost/Optuna, no MLflow) · `make challenge-14` · `make architecture-tools` and `make challenge-15`.
 Paths and snapshots: `make path` · `make work-branch NAME=my-work` · `make save N=7` · `make borrow N=7`.
 For modules with an incident: `make incident N=<module>` · `make incident-check N=<module>` · `make incident-reset N=<module>`.
 Memory: `make next` (one suggested next step) · `make status N=5` · `make learned N=5 WHAT=questions|your-turn` · `make note N=5 TEXT="…"` · `make tokens` (Claude Code tokens per module, if recorded).
 Long runs (`llm-train`, `spark`, `dbt`, `check-N`…) send a desktop notification when they take ≥ 60 s; `NOTIFY=0 make …` turns it off.
-Modes: `make mode N=<0-20|R1-R9|all> MODE=<solo|guided|walkthrough>` · `make modes` (shows every module's mode).
+Modes: `make mode N=<0-20|RN|all> MODE=<solo|guided|walkthrough>` · `make modes` (shows every module's mode).
 Mentor prompts: the `mode N <mode>` prompt, the `module N` prompt, the `hint N` prompt, the `why <topic>` prompt, the `review N` prompt (N can also be a challenge: `R5`; use a fresh-eyes reviewer when available), the `client-plt02` prompt (module 15: use a separate interview session).
 
 ---

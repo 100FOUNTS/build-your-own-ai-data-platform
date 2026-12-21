@@ -78,11 +78,30 @@ ot = [
     "protobuf==6.33.6",
     "psycopg[binary]==3.3.6",
 ]
+# Challenge R5 part 3 (bonus): XGBoost and Optuna. This group also runs without the base project.
+# XGBoost 3.4.1 (Apache-2.0) and Optuna 5.1.0 (MIT). The Linux CPU wheel avoids CUDA downloads.
+boost = [
+    "xgboost==3.4.1; sys_platform != 'linux'",
+    "xgboost-cpu==3.4.1; sys_platform == 'linux'",
+    "duckdb>=1.4",
+    "pandas>=2.2",
+    "numpy>=2",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.5",
+    "optuna==5.1.0",
+]
+# Challenge R14 (defect inspection at the edge): `uv sync --group vision`. torch is a base dependency.
+# onnx 1.23.2 (Apache-2.0, 2026-10-06), onnxruntime 1.32.0 (MIT, 2026-11-13), onnxscript 0.7.2 (MIT, 2026-09-09).
+vision = [
+    "onnx==1.23.2",
+    "onnxruntime==1.32.0",
+    "onnxscript==0.7.2",
+]
 
 [tool.uv]
 package = false
-# transitive dependencies of the `llm` group: keep them at versions that are at least two weeks old (no brand-new releases in the lock)
-constraint-dependencies = ["regex<=2026.9.29", "typer<=0.27.3"]
+# Keep these transitive dependencies in the llm and vision groups off brand-new releases.
+constraint-dependencies = ["regex<=2026.9.29", "typer<=0.27.3", "flatbuffers<=25.12.19", "onnx-ir<=1.1.0"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

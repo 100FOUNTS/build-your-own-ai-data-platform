@@ -90,6 +90,50 @@ It also checks that your threshold is the **cheapest** one on validation among t
 
 It prints your test figures, the interval, and whether it contains 0. The check does **not** care which way the result goes: the optimal policy may well turn out to be *no better* than 0.5 on test. That is a finding, not a failure.
 
+## Part 3 (optional bonus) — XGBoost and Optuna
+
+⏱ 2–3 h extra · Services — none beyond your local warehouse file · Check — `make challenge-5-bonus`
+
+**The request.** Mateo Silva, the planner who assigns visits from Marta's alerts, has heard that a different boosting library would reduce the wasted visits. He wants to see one comparison at the same dates and cost assumptions. The split stays the one you used in parts 1 and 2. The bonus runs independently of MLflow.
+
+**What to try.** Put the Optuna search inside the outer time split. Fit every trial's XGBoost model on train and score it on validation average precision (AP). Freeze the winning settings and each model's validation threshold before opening the outer test. Compare against a fixed LightGBM and a simple baseline, such as logistic regression with a train-fitted imputer or a single-sensor rule. The simple baseline helps you see whether either tree earns its extra maintenance. Use one seed and the same fixed trial budget whenever you rerun the study. No wall-clock stopping rule.
+
+### Bonus contract
+
+Write `ml/boost_compare.py` with this entry point:
+
+```sh
+uv run --frozen --isolated --only-group boost python -m ml.boost_compare \
+  --warehouse <duckdb> --train-end <date> --val-start <date> --val-end <date> \
+  --test-start <date> --seed 7 --trials 20 --n-boot 2000 --block asset_week --out-dir <dir>
+```
+
+Replace the angle-bracketed values with your warehouse path, the four ISO dates from your R5 run and an output directory. The CLI accepts the input path and dates explicitly. When you omit `--block`, choose either `asset_week` or `day`. Accept a supplied budget of at least 2 trials and at least 1,000 draws. Use the seed for the study, any randomized fitting and the bootstrap. On macOS, install `libomp` if your LightGBM installation needs it.
+
+The read-only DuckDB table is `asset_daily_features`, with `asset_id`, `feature_date`, `label_failure_7d` and numeric features (possibly null). Use inclusive dates with the same gaps of at least 7 days as R5 parts 1 and 2. Drop unlabeled rows and keep gap rows out of preprocessing, fitting and selection. The outer test stays out of every decision about features, preprocessing, model settings and thresholds. Fit your final models on the training window with the chosen settings. Choose the threshold on validation separately for each model, minimizing the original cost under the original **≤ 5** false alerts per 100 healthy asset-days limit. A threshold above the largest validation score is allowed for a no-alert policy.
+
+In the output directory write:
+
+- Six CSVs named `{val,test}_predictions_{baseline,lightgbm,xgboost}.csv` (one filename for each combination). Each contains `asset_id,feature_date,score,label_failure_7d,alert` for every labeled asset-day in that split, once. Scores are finite probabilities. `alert` is a boolean with the same `score >= threshold` rule on both splits.
+- `result.json` with fields in the table below. Keep enough precision to recompute the alerts, metrics and intervals from your artifacts.
+
+| Field | Contents |
+|---|---|
+| `windows` | The exact ISO dates under `train_end`, `val_start`, `val_end`, `test_start`. |
+| `seed`, `n_boot`, `ci_level` | The requested seed and draw count and the fixed interval level `0.95`. |
+| `block`, `n_blocks`, `n_rows` | The block type, test block count and labeled test row count. |
+| `target_false_alerts_per_100_healthy`, `unit_costs` | The number `5` and the object `{"false_alert": 1, "missed_failure_day": 10}`. |
+| `tuning` | `library: "optuna"`, `metric: "validation_average_precision"`, `direction: "maximize"`, `seed`, `n_trials`, `best_params`, `best_value`, and `trials`. Each completed trial has `number` (starts at 0), `params` (an object of sampled settings), and `value` (validation AP). Try at least two distinct sets of settings. The winning trial's AP must match the selected model's validation scores. |
+| `models` | Objects keyed by `baseline`, `lightgbm`, `xgboost`. Each has `threshold`, `val_false_alerts_per_100_healthy`, and test metrics `false_alerts`, `missed_failure_days`, `average_precision`, `cost_per_100_days`. |
+| `comparisons` | Three objects with `a`, `b` equal to the ordered pairs XGBoost/LightGBM, XGBoost/baseline and LightGBM/baseline (use the lowercase model keys). Each has `cost_saved_per_100_days` with `estimate`, `ci_low`, `ci_high`, plus boolean `contains_zero` and `verdict`. |
+| `conclusion` | A plain-language conclusion about the comparisons and their uncertainty. |
+
+Savings are **B's cost minus A's cost** per 100 asset-days. Compute the estimate on the original test period. Use the R5 paired block bootstrap for 95% percentile intervals. Draw the same number of whole blocks as the period has, with replacement, using the same draw for every policy. Normalize each draw by its own row count. Report `"inconclusive"` if the interval includes zero (endpoints included). Otherwise use `"<model>_cheaper"` with the key of the cheaper model. An inconclusive interval gives Mateo no evidence that either policy is cheaper at this sample size. Explain what evidence would change the decision.
+
+`make challenge-5-bonus` uses a new warehouse with several episodes and some missing values. It recomputes the metrics from the scores and labels, changes only the outer test labels, then changes the test features and gap rows to verify that selection stays fixed. It also reruns with a different trial budget and checks the paired intervals. No model has to win. Keep the test check from parts 1 and 2 as it was.
+
+Write the split, budget, block choice, point estimates and intervals in a short handoff to Mateo. Say whether any savings justify a more complex model. A reviewer might ask how much of the apparent uncertainty would disappear if the resampling accidentally broke the failure episodes.
+
 ## Your turn (walkthrough mode)
 On your own (20–30 min), add a regression test for `ml.policy_compare` using a small predictions CSV you create and a threshold different from 0.5.
 Compute both policies' costs and their difference per 100 asset-days by hand; assert that the output point estimates match, independently of the bootstrap seed.

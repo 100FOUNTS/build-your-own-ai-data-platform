@@ -4,6 +4,7 @@ include platform.env
 export
 export PYTHONPATH := $(CURDIR)
 DC = docker compose
+LLM_DC = $(DC) -f compose.yaml $(if $(wildcard gateway/compose.gateway.yaml),-f gateway/compose.gateway.yaml) --profile llm-gateway
 NOTIFY_AFTER = platform/tools/notify_after.sh
 LEARNING = $(UV) run python platform/tools/learning.py
 GIT_WORK = $(UV) run python platform/tools/git_work.py
@@ -55,10 +56,17 @@ up-plt02:  ## Module 15: the mock legacy CMMS of PLT02 in Docker on :8702 (or `m
 	$(DC) --profile plt02 up -d --build --wait plt02-cmms
 up-git:  ## Forgejo (local Git for GitOps) on :3002
 	$(DC) --profile git up -d --wait forgejo
+.PHONY: up-llm-gateway down-llm-gateway
+up-llm-gateway:  ## R11: start the LiteLLM proxy on :4040 and its private database and cache
+	@test -f gateway/config.yaml || { echo 'Write gateway/config.yaml first (see guide/challenges/R11_model_gateway.md).' >&2; exit 2; }
+	@test -n "$$LITELLM_MASTER_KEY" && test -n "$$LITELLM_SALT_KEY" && test -n "$$R11_DB_PASSWORD" || { echo 'Set LITELLM_MASTER_KEY, LITELLM_SALT_KEY and R11_DB_PASSWORD first.' >&2; exit 2; }
+	$(LLM_DC) up -d --wait llm-proxy
+down-llm-gateway:  ## R11: remove the gateway containers (keeps the keys and spend data)
+	$(LLM_DC) rm --stop --force llm-proxy llm-db llm-cache
 down:  ## Stop everything (keeps the data in the volumes)
-	$(DC) --profile all --profile tools down --remove-orphans
+	$(DC) --profile all --profile tools --profile llm-gateway down --remove-orphans
 ps:  ## What is running
-	$(DC) --profile all ps
+	$(DC) --profile all --profile llm-gateway ps
 
 .PHONY: up-ot ot-up ot-down check-19
 OT_PKI_DIR ?= ./.ot/pki
@@ -140,12 +148,26 @@ check:  ## All checks (modules you haven't built yet fail with a clear message)
 	$(UV) run --group ot pytest checks
 bonus:  ## Optional extra exercises
 	$(UV) run pytest checks -m bonus
+.PHONY: challenge-5-bonus challenge-14 challenge-14-native architecture-tools challenge-15
+challenge-5-bonus:  ## Challenge R5 part 3: compare XGBoost, LightGBM and a baseline (optional)
+	$(UV) run --frozen --isolated --only-group dev --only-group boost pytest checks/test_r05_boost_bonus.py -m bonus -s
+challenge-14:  ## Challenge R14: run the offline CPU vision check in Docker
+	$(DC) --profile vision run --rm --build -T seal-vision; \
+	rc=$$?; $(UV) run --no-project python platform/tools/learning.py record-check R14 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+challenge-14-native:  ## Challenge R14: run with host PyTorch and ONNX Runtime wheels
+	$(UV) run --frozen --group vision pytest checks/test_r14_seal_vision.py -m challenge -s
+architecture-tools:  ## Challenge R15: install the pinned Mermaid parser (Node.js 22+)
+	npm ci --prefix platform/architecture --ignore-scripts --no-audit --no-fund
+challenge-15:  ## Challenge R15: check the architecture dossier locally
+	$(UV) run --frozen --isolated --only-group dev pytest checks/test_r15_architecture.py -m challenge -s; \
+	rc=$$?; $(UV) run --no-project python platform/tools/learning.py record-check R15 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 challenge-%:  ## Check one industry challenge: make challenge-3  (guide/challenges/)
 	file=$$($(CATALOG) -- $(call shell_quote,R$*)) || exit $$?; \
 	$(NOTIFY_AFTER) $(call shell_quote,challenge-$*) -- $(UV) run pytest "$$file" -m challenge -s; \
 	rc=$$?; $(LEARNING) record-check $(call shell_quote,R$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 challenges:  ## All industry challenges
-	$(UV) run pytest checks/test_r*.py -m challenge
+	rc=0; $(UV) run pytest $(filter-out checks/test_r14_seal_vision.py checks/test_r15_architecture.py,$(wildcard checks/test_r*.py)) -m challenge || rc=1; \
+	$(MAKE) challenge-14 || rc=1; $(MAKE) challenge-15 || rc=1; exit $$rc
 sim-v2:  ## Challenge 1: burst from the new gateway (v1+v2 mixed) on plant.readings.raw
 	$(UV) run python checks/vendor_v2.py --n 3000
 contract:  ## Challenge 1: register the raw topic's data contract (idempotent; the registry is empty after every `make down`)

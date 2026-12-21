@@ -105,7 +105,7 @@ MODULES = {
         ("postgres", "ollama"),
         (1,),
         ("genai/**", "db/migrations/*rag*.sql"),
-        excludes=("genai/text2sql.py",),
+        excludes=("genai/text2sql.py", "genai/chat.py"),
     ),
     7: Exercise(
         "Backend",
@@ -310,7 +310,7 @@ CHALLENGES = {
         "test_r05_lgbm_business.py",
         MODELS,
         ("mlflow", "s3"),
-        paths=("ml/lgbm.py", "ml/policy_compare.py"),
+        paths=("ml/lgbm.py", "ml/policy_compare.py", "ml/boost_compare.py"),
         extends=(4,),
     ),
     6: Exercise("Drift", "test_r06_drift.py", MODELS, paths=("ml/drift.py",), extends=(4,)),
@@ -336,6 +336,31 @@ CHALLENGES = {
         paths=("docs/databricks.md",),
         extends=(3, 14),
     ),
+    11: Exercise(
+        "One gateway for every model",
+        "test_r11_model_gateway.py",
+        APPLICATIONS,
+        ("llm-proxy", "llm-db", "llm-cache"),
+        (6,),
+        ("gateway/**", "genai/chat.py", "genai/rag.py", "genai/evals/judge.py"),
+        slow=True,
+        extends=(6,),
+    ),
+    14: Exercise(
+        "See the defect at the edge",
+        "test_r14_seal_vision.py",
+        EDGE,
+        paths=("ml/seal_vision.py",),
+        slow=True,
+        extends=(17,),
+    ),
+    15: Exercise(
+        "The architecture on one table",
+        "test_r15_architecture.py",
+        INTEGRATION,
+        paths=("docs/architecture/**",),
+        extends=(14,),
+    ),
 }
 
 EXERCISES = {str(n): exercise for n, exercise in MODULES.items()}
@@ -353,7 +378,8 @@ def exercise_key(key: str | int, *, allow_all: bool = False) -> str:
         normalized = f"{prefix}{number.lstrip('0') or '0'}"
         if normalized in EXERCISES:
             return normalized
-    valid = f"{min(MODULES)}–{max(MODULES)} or R{min(CHALLENGES)}–R{max(CHALLENGES)}"
+    challenges = ", ".join(f"R{number}" for number in CHALLENGES)
+    valid = f"{min(MODULES)}–{max(MODULES)} or {challenges}"
     raise ValueError(f"Invalid key {key!r}: use {valid}" + (", or all." if allow_all else "."))
 
 

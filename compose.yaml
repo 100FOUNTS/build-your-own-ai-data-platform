@@ -8,7 +8,9 @@
 #   git      Forgejo (Git + registry, for GitOps)
 #   plt02    mock legacy CMMS of the second plant (module 15)
 #   ot       simulated PLC, DMZ MQTT broker and TimescaleDB (module 19)
-# Shortcuts: make up-db, up-stream, up-lake, up-auth, up-obs, up-cloud, up-git, up-plt02, up-ot · make down · make ps
+#   llm-gateway  LiteLLM, a separate key database, and a response cache (challenge R11)
+#   vision   one-shot CPU seal inspection check (challenge R14)
+# Shortcuts: make up-db, up-stream, up-lake, up-auth, up-obs, up-cloud, up-git, up-plt02, up-ot, up-llm-gateway · make down · make ps
 # Local DEVELOPMENT credentials. Module 8 teaches you to get them out of the code.
 # Ollama runs on your machine (not in Docker) to use the GPU: containers see it as host.docker.internal:11434.
 
@@ -20,6 +22,27 @@ x-s3-env: &s3-env
   AWS_REGION: us-east-1
 
 services:
+  seal-vision:
+    profiles: [vision]
+    build:
+      context: .
+      dockerfile: platform/vision/Dockerfile
+    network_mode: none
+    mem_limit: 3g
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m
+    environment:
+      PYTHONPATH: /repo
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./ml:/repo/ml:ro
+      - ./platform/vision:/repo/platform/vision:ro
+      - ./checks/conftest.py:/repo/checks/conftest.py:ro
+      - ./checks/test_r14_seal_vision.py:/repo/checks/test_r14_seal_vision.py:ro
+      - ./pyproject.toml:/repo/pyproject.toml:ro
+    command: ["python", "-m", "pytest", "checks/test_r14_seal_vision.py", "-m", "challenge", "-s"]
+
   # ----------------------------------------------------------------- db
   postgres:
     image: pgvector/pgvector:0.8.7-pg17
@@ -276,6 +299,53 @@ services:
     volumes: ["./platform/control:/lab:ro"]
     command: ["python", "/lab/hydraulic_lab.py", "open-loop"]
 
+  # ----------------------------------------------------------------- LLM gateway (challenge R11)
+  llm-proxy:
+    image: ghcr.io/berriai/litellm:1.108.26@sha256:ec551cfe56c7c3366279f0b711afd813ed27c5d190cd23b48160f2d15ced1fdf
+    profiles: [llm-gateway]
+    command: ["--config", "/app/r11/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-}
+      DATABASE_URL: postgresql://litellm:${R11_DB_PASSWORD:-}@llm-db:5432/litellm
+      REDIS_HOST: llm-cache
+      REDIS_PORT: "6379"
+      R11_SMALL_URL: ${R11_SMALL_URL:-http://host.docker.internal:11434/v1}
+      R11_LARGE_URL: ${R11_LARGE_URL:-http://host.docker.internal:11435/v1}
+      R11_SMALL_MODEL: ${R11_SMALL_MODEL:-openai/qwen3:0.6b}
+      R11_LARGE_MODEL: ${R11_LARGE_MODEL:-openai/qwen3:4b-instruct}
+      R11_SMALL_KEY: ${R11_SMALL_KEY:-}
+      R11_LARGE_KEY: ${R11_LARGE_KEY:-}
+      R11_TIMEOUT: ${R11_TIMEOUT:-30}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_LOG: INFO
+      PYTHONPATH: /app/r11
+    volumes:
+      - ./gateway:/app/r11:ro
+    ports: ["127.0.0.1:${R11_PORT-4040}:4000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      llm-db: {condition: service_healthy}
+      llm-cache: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:4000/health/liveliness', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  llm-db:
+    image: pgvector/pgvector:0.8.7-pg17
+    profiles: [llm-gateway]
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${R11_DB_PASSWORD:-}
+    volumes: ["llmdata:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"], interval: 3s, timeout: 3s, retries: 30}
+  llm-cache:
+    image: valkey/valkey:9.0.6-alpine
+    profiles: [llm-gateway]
+    healthcheck: {test: ["CMD", "valkey-cli", "ping"], interval: 3s, timeout: 3s, retries: 20}
+
   # ----------------------------------------------------------------- on-demand tools
   sim:
     build: ./platform/sim
@@ -303,6 +373,7 @@ volumes:
   pgdata:
   swdata:
   forgejo:
+  llmdata:
   ot-broker-data:
   ot-db-data:
 

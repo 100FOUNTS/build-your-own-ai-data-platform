@@ -1,7 +1,7 @@
 ---
 description: "Starts module N in the learner's mode (solo, guided or walkthrough; default guided)"
 ---
-The learner wants to start **module $ARGUMENTS**. Read the file in `guide/` whose name starts with that module's two-digit number (for example `guide/03_lakehouse.md` for 3). If it is a challenge (`R1`…`R9`), read `guide/challenges/RN_*.md`.
+The learner wants to start **module $ARGUMENTS**. Read the file in `guide/` whose name starts with that module's two-digit number (for example `guide/03_lakehouse.md` for 3). If it is a challenge (`RN`), read `guide/challenges/RN_*.md`.
 
 Then read the module's **rules file** if one exists: `.claude/rules/m15.md` for modules 15, 16 and 17 (client hidden facts), plus `m16.md` for 16, `m18.md` for 18, `r08.md` for R8. Follow it for the whole session.
 

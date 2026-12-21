@@ -76,6 +76,7 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | # | Module | What you build | Tools | Hours |
 |---|---|---|---|---|
 | 6 | [Generative AI](guide/06_generative_ai.md) | Evaluated RAG (retrieval and answer faithfulness), guardrails mapped to OWASP, an agent, an MCP server | LLMs, embeddings, pgvector, LangGraph, MCP, evals, LLM-as-judge, guardrails (Qdrant as a bonus) | 13–15 |
+| R11 | [One gateway for every model](guide/challenges/R11_model_gateway.md) | Team keys, budgets, a small-first route, fallback, isolated caching and streaming | LiteLLM, PostgreSQL, Valkey | 5–7 |
 | 7 | [Backend](guide/07_backend.md) | A validated REST API, cache, real time | FastAPI, Pydantic, Node.js, TypeScript | 6–8 |
 | 9 | [Frontend](guide/09_frontend.md) | A dashboard with SSR, login and live alerts | React, Next.js, TypeScript | 6–8 |
 | 15 | [A second plant (forward-deployed engineer)](guide/15_second_plant_fde.md) | A client interview (role-play), a connector from a legacy CMMS (watermark, DST, retries, corrections), a read-only MCP server, an offline site box and its runbook | Claude role-play, HTTP/XML, Postgres upserts, zoneinfo, MCP, Docker internal networks | 8–10 |
@@ -97,12 +98,14 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | 17 | [Serve it at the edge](guide/17_edge_inference.md) | The fine-tune as a GGUF (Q8_0 and Q4_K_M) behind llama-server with JSON-schema constrained output, a 20-technician load test (TTFT, p95, tokens/s), a decision record against an SLO; bonus: a confidence-based escalation gateway | llama.cpp, GGUF, JSON Schema/GBNF, httpx/asyncio | 5–7 |
 | 19 | [Plant floor: OT data](guide/19_plant_floor.md) | Read-only PLC subscription, a versioned tag map, store and forward, an event-time historian, and OT/DMZ/IT separation | OPC UA, Mosquitto, Sparkplug B, TimescaleDB | 9–12 |
 | 20 | [Control: from PID to MPC](guide/20_process_control.md) | Identify a two-pump tank, tune PID, shift pumping by tariff with constrained MPC, and test operator takeover and fallback | python-control, CasADi, hydraulic simulator | 8–10 |
+| R14 | [See the defect at the edge](guide/challenges/R14_seal_vision.md) | A CPU seal inspector, FP32/INT8 comparison, review on unusable frames, and verified offline rollback | PyTorch, ONNX Runtime, Docker Compose | 5–7 |
 
 ### Full-platform integration
 
 | # | Module | What you build | Tools | Hours |
 |---|---|---|---|---|
 | 14 | [Integration](guide/14_integration.md) | A runbook, ADRs and an end-to-end alert flow | everything | 3–4 |
+| R15 | [The architecture on one table](guide/challenges/R15_architecture.md) | A client decision dossier, C4 views, traceable requirements, a rerunnable cost model, and a pilot with an exit | Mermaid, Python, Node.js | 5–7 |
 
 **Part 2 — the second plant (PLT02), modules 15–18.** PLT01 works, so the company buys a second plant. It brings three problems the first one never had: its maintenance
 records live in a **legacy CMMS** (a 15-year-old system nobody has documented properly), its **internet is flaky and its data must stay on
@@ -118,7 +121,7 @@ alert policy actually reduced downtime across the company's fleet (18). Module 1
 - **Complete** means doing the full module. **Expert** adds its optional industry challenges where available.
 - **Mode** controls how you work through that depth. Pick solo, guided or walkthrough per module.
 - Run `make path` to list jobs. For example, `make path ROLE=data-engineer` saves the role and `make next` follows its order. Progress shows how many modules you have mastered for that role.
-- For the whole platform, choose `make path ROLE=all`. The recommended order is **0, 1 → 2, R1, 3, R2, R3, R4 → 4, R5, R6, 5 → 6, R7 → 7, 8, 9 → 10, 11, 12, 13 → 14, R8 → 15 → 16, 17 → 18 → 19, 20 → R9**.
+- For the whole platform, choose `make path ROLE=all`. The recommended order is **0, 1 → 2, R1, 3, R2, R3, R4 → 4, R5, R6, 5 → 6, R7, R11 → 7, 8, 9 → 10, 11, 12, 13 → 14, R8, R15 → 15 → 16, 17, R14 → 18 → 19, 20 → R9**.
 
 ### Work the way you would on the job
 
@@ -128,10 +131,10 @@ Each module opens with **the request** as it arrives from a colleague, includes 
 
 ## Industry challenges (optional)
 
-Nine challenges that extend the modules with what you see most on a real job: a vendor that changes the schema and the units, stopped at the door by a data contract in a schema registry (R1), **Delta Lake** next to
+Challenges that extend the modules with what you see most on a real job: a vendor that changes the schema and the units, stopped at the door by a data contract in a schema registry (R1), **Delta Lake** next to
 Iceberg (R2), **Polars** at 5× scale with a benchmark done with method (R3), dimension history with **SCD2** in dbt (R4), **LightGBM** with the business metric
 and the why of each alert, compared with the default policy through a block bootstrap (R5), **drift** that catches a silent unit change without alert fatigue (R6), safe **text-to-SQL** (R7), **legacy code** with
-bugs, regression tests, a postmortem and a coding agent you supervise (R8) and the map onto **Databricks** (R9). ≈ 33–41 h. Guides in [`guide/challenges/`](guide/challenges/README.md); `make challenge-N` checks one, `make challenges` all of them.
+bugs, regression tests, a postmortem and a coding agent you supervise (R8), a map onto **Databricks** (R9), a **local LLM gateway** with per-team limits (R11), **edge vision** (R14) and an **architecture decision dossier** (R15). Guides in [`guide/challenges/`](guide/challenges/README.md); `make challenge-N` checks one, `make challenges` all of them.
 
 ## What your machine needs
 
@@ -198,8 +201,8 @@ See [learning modes](guide/modes.md) for the full workflow and time estimates.
 ## What it covers and what it doesn't
 
 The area map lists the work the automatic checks cover. **Bonus exercises** (`make bonus`): comparing with Qdrant (module 6) and expressing the pipeline
-as an Airflow DAG (module 5; written only, not run). **Industry challenges** (`make challenges`): Polars, Delta Lake, LightGBM, dbt snapshots (SCD2), PSI, text-to-SQL,
-legacy code and Databricks (the last one as a design document; trying it on Databricks Free Edition is optional and not checked).
+as an Airflow DAG (module 5; written only, not run). R5 has an optional XGBoost and Optuna comparison (`make challenge-5-bonus`). **Industry challenges** (`make challenges`): Polars, Delta Lake, LightGBM, dbt snapshots (SCD2), PSI, text-to-SQL,
+legacy code, a Databricks design document, edge vision and an architecture review. Trying the design on Databricks Free Edition is optional.
 
 **Not covered** (on purpose): React Native, Pulumi, Flink, Spring Boot, Pinecone/Milvus, CloudWatch, and running Backstage (you only write
 its catalog). They are in `guide/role_paths.md` with how to study them separately. The OT module models zones and conduits on local Docker bridges. Real cloud accounts, production certificate operations,
@@ -209,7 +212,7 @@ plant network enforcement and real costs need a real environment.
 
 ```
 README.md  CLAUDE.md  Makefile  compose.yaml  platform.env
-guide/      the guides (00_foundations … 20_process_control), glossary, role paths and challenges/ (R1 … R9)
+guide/      the guides (00_foundations … 20_process_control), glossary, role paths and challenges/ (see the index)
 notes/      YOUR decision notebook
 platform/   what the platform team gives you (simulator, configs, manuals corpus, Keycloak realm…) — not edited
 data/       the plant's history (Parquet) — read only
