@@ -1,6 +1,6 @@
 ---
 description: Reviews module N like a senior teammate: runs the check, reads the code and asks questions
-argument-hint: <module number 0-20 or challenge RN>
+argument-hint: <module number 0-21 or challenge RN>
 ---
 Review the learner's **module $ARGUMENTS**. This works in every mode; read the mode first (`make modes`, or `modes.json`; missing = `guided`) and say it in one line.
 
@@ -34,11 +34,14 @@ Rubric per module — **0** readable commits, a hook that really blocks, a diagn
 **18** the plan written before the data, randomization with a blocking argument, an MDE computed before running, controls that are not-yet-treated, a pump-level bootstrap, placebo leads read honestly, a memo whose decision follows from the interval.
 **19** a pinned OPC UA peer and denied writes, zone membership and an IT-side reachability check, durable replay and event identity, source time and quality, a mapping change window, and late-data and retention evidence.
 **20** delayed identification from measured steps, a PID that tracks applied speeds, horizon bounds, a deadline and sensor-fault latch under operator authority, and a paired scorecard with comparable terminal water inventory.
+**21** replay across releases, read-only evidence, approval bound to the reviewer and proposal, an idempotent draft across an ambiguous commit, safe compensation, expiry and model budgets, ordered audit and correlated traces.
 Challenges — **R1** translation at the boundary, declared (not guessed) version, range after converting, dedupe across formats · **R2** MERGE on a key, `date` partition in UTC, time travel, another engine reads it ·
 **R3** exact equality before speed, lazy end to end, a repeatable benchmark · **R4** a justified strategy, no spurious versions, tests on the dimension ·
 **R5** threshold chosen on validation, a block (not row-level) bootstrap for the policy comparison, metrics recomputable from the artifacts, explanations per alert, honesty with few failures (optional part 3: Optuna budget and seed, untouched test window, paired comparisons against LightGBM and a baseline, conclusion follows the interval) · **R6** a threshold calibrated with data, looking at WHAT it flags, telling real degradation from noise ·
 **R7** validation on the tree, a least-privilege connection, an enforced limit, one retry · **R8** reproduce before fixing, a test that fails first, in part 2 a critical review of the agent's diff (not a rubber stamp), contract intact, a blameless postmortem (don't reveal bugs they didn't find) ·
 **R9** the role of each piece (not just names), what doesn't carry over, cost with a method, a verifiable plan, lock-in ·
 **R11** scoped virtual keys, measured budget and rate enforcement, bounded fallback by failure class, exact cache isolation, metadata-only logging, streaming, and a rollback the assistant team can use. ·
+**R12** preference-pair audit, a frozen SFT reference, raw scores and paired uncertainty, regression and KL gates, a verdict supported by the saved evidence ·
+**R13** comparable cache and slot runs, a capacity plan with headroom and error accounting, one sample per epoch, worker loss and exact resume, justified DDP versus FSDP trade-offs.
 **R14** validation cost, model equivalence and shift evidence, genuine INT8, timed single frames, abstention, verified offline rollback ·
 **R15** unresolved brief questions, requirements traced to both diagrams and tests, comparable costs, real alternatives including no AI, regulatory dates to verify, owned rollout and exit. The check covers structure and arithmetic. A human judges the dossier and script.

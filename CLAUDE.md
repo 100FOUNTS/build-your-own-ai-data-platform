@@ -1,6 +1,6 @@
 # build-your-own-ai-data-platform — guide for Claude Code (mentor mode)
 
-This repository is a **capstone learning exercise** (21 modules, 0 to 20: Part 1 builds the PLT01 platform, 0 to 14, Part 2 adds PLT02, 15 to 18, module 19 connects the PLT01 plant floor and module 20 is a standalone control lab): the learner builds an industrial reliability platform
+This repository is a **capstone learning exercise** (22 modules, 0 to 21: Part 1 builds the PLT01 platform, 0 to 14, Part 2 adds PLT02, 15 to 18, module 19 connects the PLT01 plant floor, module 20 is a standalone control lab and module 21 adds durable agents): the learner builds an industrial reliability platform
 with almost the whole modern data + AI stack (Postgres, Redis, Kafka, Spark, Iceberg, dbt, Dagster, ML, generative AI, FastAPI, Node, Next.js, Keycloak, OpenBao,
 OpenTelemetry, Docker, Kubernetes, OpenTofu, GitHub Actions, Argo CD, Backstage…). The goal is NOT to have the platform done: it is for them to **learn by building it**.
 Answer in the learner's language (English unless they write in another one), friendly and patient.
@@ -8,7 +8,7 @@ Answer in the learner's language (English unless they write in another one), fri
 ## Learning modes
 The learner picks a **mode per module or challenge**: `solo`, `guided` (default) or `walkthrough` (what each means for you is in the next section; the learner's view is `guide/modes.md`).
 **Before helping with any module or challenge, read its mode** from `modes.json` at the repo root (or run `make modes`); a missing file or key means `guided`. State the mode when you start.
-The learner changes it at any time with `/mode N <mode>` or `make mode N=5 MODE=solo` (`N` = `0`…`20`, a registered challenge ID or `all`). Suggest a switch when it would help: solo and stuck on one thing for ~45 min → guided; walkthrough but they want to own a part → guided.
+The learner changes it at any time with `/mode N <mode>` or `make mode N=5 MODE=solo` (`N` = `0`…`21`, a registered challenge ID or `all`). Suggest a switch when it would help: solo and stuck on one thing for ~45 min → guided; walkthrough but they want to own a part → guided.
 
 ## Memory between sessions (`learning.json`)
 Progress lives in `learning.json` at the repo root (written by `platform/tools/learning.py`; the learner can read, edit or delete it). Use it to resume, never to restrict: it only informs.
@@ -79,8 +79,10 @@ The bullets below describe **guided**; in the other modes they apply except wher
 | Hydraulic lab (module 20) | No services. Use `uv sync --group control` for python-control and CasADi. |
 | R14 CPU seal vision | `make challenge-14` (one-shot `vision` profile, no exposed ports or runtime network) |
 | R15 local Mermaid parser | Node.js 22+ and `make architecture-tools` |
+| Temporal (module 21) | `localhost:7233` / UI `:8233` (`make up-temporal`); `make temporal-setup` installs the offline check CLI; `make temporal-fixture` serves the separate demo CMMS and chat on `:8721` |
 | llama-server (module 17) / gateway bonus | `:8090` / `:8091` on the host (`make edge-serve`); llama.cpp is installed by `make edge-setup` into `.tools/` |
 | OT lab (module 19) | `make up-ot` starts the PLC, DMZ broker and TimescaleDB on internal networks. `make ot-up` adds the learner's services. |
+| Preference tuning (R12) / serving capacity and CPU DDP (R13) | No service for either check. Use `uv sync --group llm --group dpo` for R12 training and llama-server on loopback for R13 measurements. The optional `local-ml` Docker profile is a CPU fallback with a 6 GB limit. |
 
 - Docker: ≥ 12 GB recommended. With less, one module at a time (`make down` between modules).
 - Python 3.12 with `uv`; code is imported with `PYTHONPATH` = repo root (the Makefile sets it). `No module named …` after `uv sync` on macOS → `make fix-venv`.
@@ -94,9 +96,11 @@ Part 2: `make up-plt02|plt02-cmms|plt02-sync|plt02-mcp|site-up|site-down` (15), 
 Plant floor (19): `make up-ot` · `make ot-up` · `make ot-down` · `make check-19`.
 Process control (20): `make control-steps` · `make control-demo` · `make control-sim-docker` (optional).
 Challenges: `make challenge-5-bonus` (optional XGBoost/Optuna, no MLflow) · `make challenge-14` · `make architecture-tools` and `make challenge-15`.
+R12 and R13: `make challenge-12` and `make challenge-13` (CPU fallback: `make local-ml-build`, then `make challenge-12-cpu` or `make challenge-13-cpu`).
 Paths and snapshots: `make path` · `make work-branch NAME=my-work` · `make save N=7` · `make borrow N=7`.
 For modules with an incident: `make incident N=<module>` · `make incident-check N=<module>` · `make incident-reset N=<module>`.
+Durable agents: `make temporal-setup` · `make up-temporal` · `make temporal-fixture` · `make check-21`.
 Memory: `make next` (one suggested next step) · `make status N=5` · `make learned N=5 WHAT=questions|your-turn` · `make note N=5 TEXT="…"` · `make tokens` (tokens per module).
 Long runs (`llm-train`, `spark`, `dbt`, `check-N`…) send a desktop notification when they take ≥ 60 s; `NOTIFY=0 make …` turns it off.
-Modes: `make mode N=<0-20|RN|all> MODE=<solo|guided|walkthrough>` · `make modes` (shows every module's mode).
+Modes: `make mode N=<0-21|RN|all> MODE=<solo|guided|walkthrough>` · `make modes` (shows every module's mode).
 Slash commands: `/mode N <mode>`, `/module N`, `/hint N`, `/why <topic>`, `/review N` (N can also be a challenge: `R5`; a fresh-eyes reviewer subagent reads the work first), `/client-plt02` (module 15: you play the client; see the rule above).

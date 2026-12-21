@@ -346,7 +346,36 @@ services:
     profiles: [llm-gateway]
     healthcheck: {test: ["CMD", "valkey-cli", "ping"], interval: 3s, timeout: 3s, retries: 20}
 
+  # ----------------------------------------------------------------- durable agents (module 21)
+  temporal:
+    image: temporalio/temporal:1.10.1
+    profiles: [temporal]
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    ports: ["127.0.0.1:7233:7233", "127.0.0.1:8233:8233"]
+    volumes: ["temporal-data:/home/temporal"]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "temporal", "--address", "127.0.0.1:7233", "operator", "cluster", "health"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
   # ----------------------------------------------------------------- on-demand tools
+  local-ml:
+    # CPU fallback for R12 and R13, including Intel Macs without a native PyTorch wheel.
+    build: ./platform/challenges
+    image: plant-local-ml:torch2.14.1-trl1.19.0
+    profiles: [local-ml]
+    init: true
+    mem_limit: 6g
+    working_dir: /workspace
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      GLOO_SOCKET_IFNAME: lo
+    volumes: [".:/workspace"]
+
   sim:
     build: ./platform/sim
     profiles: [tools]
@@ -376,6 +405,7 @@ volumes:
   llmdata:
   ot-broker-data:
   ot-db-data:
+  temporal-data:
 
 networks:
   ot-floor: {internal: true}

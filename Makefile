@@ -5,6 +5,8 @@ export
 export PYTHONPATH := $(CURDIR)
 DC = docker compose
 LLM_DC = $(DC) -f compose.yaml $(if $(wildcard gateway/compose.gateway.yaml),-f gateway/compose.gateway.yaml) --profile llm-gateway
+
+LOCAL_ML_RUN = $(DC) --profile local-ml run --rm --user "$$(id -u):$$(id -g)" local-ml
 NOTIFY_AFTER = platform/tools/notify_after.sh
 LEARNING = $(UV) run python platform/tools/learning.py
 GIT_WORK = $(UV) run python platform/tools/git_work.py
@@ -63,10 +65,6 @@ up-llm-gateway:  ## R11: start the LiteLLM proxy on :4040 and its private databa
 	$(LLM_DC) up -d --wait llm-proxy
 down-llm-gateway:  ## R11: remove the gateway containers (keeps the keys and spend data)
 	$(LLM_DC) rm --stop --force llm-proxy llm-db llm-cache
-down:  ## Stop everything (keeps the data in the volumes)
-	$(DC) --profile all --profile tools --profile llm-gateway down --remove-orphans
-ps:  ## What is running
-	$(DC) --profile all --profile llm-gateway ps
 
 .PHONY: up-ot ot-up ot-down check-19
 OT_PKI_DIR ?= ./.ot/pki
@@ -82,6 +80,18 @@ ot-up: up-ot  ## Module 19: also start your gateway and historian
 
 ot-down:  ## Module 19: stop the OT lab, preserving databases and queues
 	$(if $(wildcard deploy/ot/compose.yaml),$(OT_COMPOSE),$(DC) --profile ot) stop ot-plc ot-broker ot-db $(if $(wildcard deploy/ot/compose.yaml),ot-gateway ot-historian)
+
+.PHONY: up-temporal temporal-setup temporal-fixture
+up-temporal:  ## Module 21: Temporal development server on :7233 and UI on :8233
+	$(DC) --profile temporal up -d --wait temporal
+temporal-setup:  ## Module 21: install the pinned Temporal CLI for offline checks
+	$(UV) run python platform/temporal/setup.py
+temporal-fixture:  ## Module 21: local demo CMMS and scripted chat on :8721
+	$(UV) run python platform/temporal/fixtures.py
+down:  ## Stop everything (keeps the data in the volumes)
+	$(DC) --profile all --profile tools --profile llm-gateway --profile temporal down --remove-orphans
+ps:  ## What is running
+	$(DC) --profile all --profile llm-gateway --profile temporal ps
 
 # ------------------------------------------------------------------ starting data
 history:  ## Generate 90 days of history (Parquet) in data/history
@@ -168,6 +178,15 @@ challenge-%:  ## Check one industry challenge: make challenge-3  (guide/challeng
 challenges:  ## All industry challenges
 	rc=0; $(UV) run pytest $(filter-out checks/test_r14_seal_vision.py checks/test_r15_architecture.py,$(wildcard checks/test_r*.py)) -m challenge || rc=1; \
 	$(MAKE) challenge-14 || rc=1; $(MAKE) challenge-15 || rc=1; exit $$rc
+
+	$(UV) run pytest checks/test_r*.py -m challenge
+.PHONY: local-ml-build challenge-12-cpu challenge-13-cpu
+local-ml-build:  ## Build the CPU fallback for challenges R12 and R13
+	$(DC) --profile local-ml build local-ml
+challenge-12-cpu:  ## Check R12 in the CPU fallback container
+	$(LOCAL_ML_RUN) python -m pytest checks/test_r12_preferences.py -m challenge -s
+challenge-13-cpu:  ## Check R13 in the CPU fallback container
+	$(LOCAL_ML_RUN) python -m pytest checks/test_r13_many_processes.py -m challenge -s
 sim-v2:  ## Challenge 1: burst from the new gateway (v1+v2 mixed) on plant.readings.raw
 	$(UV) run python checks/vendor_v2.py --n 3000
 contract:  ## Challenge 1: register the raw topic's data contract (idempotent; the registry is empty after every `make down`)

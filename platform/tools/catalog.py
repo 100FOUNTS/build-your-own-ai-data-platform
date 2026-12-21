@@ -237,6 +237,7 @@ MODULES = {
         (16,),
         ("services/edge/**", "reports/edge/*.json"),
         slow=True,
+        excludes=("services/edge/capacity.py",),
     ),
     18: Exercise(
         "Experiments",
@@ -244,6 +245,7 @@ MODULES = {
         MODELS,
         paths=("experiments/**",),
         slow=True,
+        excludes=("experiments/distributed/**",),
     ),
     19: Exercise(
         "Plant floor: OT data",
@@ -258,6 +260,14 @@ MODULES = {
         "test_m20_process_control.py",
         EDGE,
         paths=("process_control/**",),
+    ),
+    21: Exercise(
+        "Durable agents",
+        "test_m21_durable_agents.py",
+        APPLICATIONS,
+        needs=(1, 15),
+        paths=("services/durable_agent/**",),
+        slow=True,
     ),
 }
 
@@ -360,6 +370,21 @@ CHALLENGES = {
         INTEGRATION,
         paths=("docs/architecture/**",),
         extends=(14,),
+    ),
+    12: Exercise(
+        "Teach preferences, then prove it",
+        "test_r12_preferences.py",
+        MODELS,
+        paths=("ml/preference/**", "reports/r12/*.json", "reports/r12/*.jsonl"),
+        extends=(16,),
+    ),
+    13: Exercise(
+        "Serve many, train across processes",
+        "test_r13_many_processes.py",
+        PLATFORM,
+        paths=("services/edge/capacity.py", "experiments/distributed/**", "reports/r13/*.json"),
+        slow=True,
+        extends=(17,),
     ),
 }
 

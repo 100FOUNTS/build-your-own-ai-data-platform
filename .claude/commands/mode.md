@@ -1,6 +1,6 @@
 ---
 description: Shows or sets the learning mode (solo, guided, walkthrough) for a module or challenge
-argument-hint: <module 0-20 | challenge RN | all> <solo|guided|walkthrough> (empty = show every mode)
+argument-hint: <module 0-21 | challenge RN | all> <solo|guided|walkthrough> (empty = show every mode)
 ---
 The learner's input is: `$ARGUMENTS`
 

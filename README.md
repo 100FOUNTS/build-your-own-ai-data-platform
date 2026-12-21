@@ -69,6 +69,7 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 |---|---|---|---|---|
 | 4 | [ML](guide/04_ml.md) | Two models, experiments, champion registration, scoring | pandas, scikit-learn, PyTorch, MLflow | 5–6 |
 | 16 | [Fine-tune a small LLM](guide/16_llm_finetuning.md) | A rules baseline, a few-shot base model and a LoRA fine-tune that turn a technician's note into JSON, compared honestly on hidden notes (macro-F1, JSON validity), logged to MLflow | Ollama, mlx-lm / PEFT, Qwen3-0.6B, MLflow | 6–8 |
+| R12 | [Teach preferences, then prove it](guide/challenges/R12_preferences.md) | Audit technician choices, run DPO, and evaluate release gates with paired uncertainty | PyTorch, TRL, PEFT | 5–7 |
 | 18 | [Experiments](guide/18_experiments.md) | A randomized staggered rollout of the new alert policy across the fleet: power plan, staggered-adoption DiD, event study with placebo leads, bootstrap interval, naive-TWFE bias, a decision memo | NumPy/pandas, the rollout simulator | 5–6 |
 
 ### Applications and agents
@@ -80,6 +81,7 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | 7 | [Backend](guide/07_backend.md) | A validated REST API, cache, real time | FastAPI, Pydantic, Node.js, TypeScript | 6–8 |
 | 9 | [Frontend](guide/09_frontend.md) | A dashboard with SSR, login and live alerts | React, Next.js, TypeScript | 6–8 |
 | 15 | [A second plant (forward-deployed engineer)](guide/15_second_plant_fde.md) | A client interview (role-play), a connector from a legacy CMMS (watermark, DST, retries, corrections), a read-only MCP server, an offline site box and its runbook | Claude role-play, HTTP/XML, Postgres upserts, zoneinfo, MCP, Docker internal networks | 8–10 |
+| 21 | [Durable agents](guide/21_durable_agents.md) | A reviewed maintenance draft that survives worker crashes and deployments | Temporal, Ollama chat API, idempotent CMMS, OpenTelemetry | 7–9 |
 
 ### Platform and security
 
@@ -90,6 +92,7 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | 11 | [Cloud](guide/11_cloud.md) | Infrastructure as code for AWS (local) | AWS (S3, IAM, SNS/SQS, VPC), OpenTofu | 6–8 |
 | 12 | [Containers and K8s](guide/12_containers_k8s.md) | Secure images and deployment to a cluster | Docker, Kubernetes (kind) | 6–8 |
 | 13 | [CI/CD and GitOps](guide/13_cicd_gitops.md) | A CI pipeline that scans the code, scans, inventories (SBOM) and signs the image; a cluster that only admits signed images; canary releases with automatic rollback; a service catalog | GitHub Actions (act), Semgrep, Gitleaks, Trivy, Syft, cosign, Kyverno, Argo CD, Argo Rollouts, Backstage | 12–13 |
+| R13 | [Serve many, train across processes](guide/challenges/R13_many_processes.md) | An SLO capacity plan from load tests and a CPU distributed job that resumes after worker loss | llama.cpp, PyTorch DDP, Gloo | 6–8 |
 
 ### Industrial and edge
 
@@ -121,7 +124,7 @@ alert policy actually reduced downtime across the company's fleet (18). Module 1
 - **Complete** means doing the full module. **Expert** adds its optional industry challenges where available.
 - **Mode** controls how you work through that depth. Pick solo, guided or walkthrough per module.
 - Run `make path` to list jobs. For example, `make path ROLE=data-engineer` saves the role and `make next` follows its order. Progress shows how many modules you have mastered for that role.
-- For the whole platform, choose `make path ROLE=all`. The recommended order is **0, 1 → 2, R1, 3, R2, R3, R4 → 4, R5, R6, 5 → 6, R7, R11 → 7, 8, 9 → 10, 11, 12, 13 → 14, R8, R15 → 15 → 16, 17, R14 → 18 → 19, 20 → R9**.
+- For the whole platform, choose `make path ROLE=all`. The recommended order is **0, 1 → 2, R1, 3, R2, R3, R4 → 4, R5, R6, 5 → 6, R7, R10, R11 → 7, 8, 9 → 10, 11, 12, 13 → 14, R8, R15 → 15, 21 → 16, R12, 17, R13, 18 → 19, 20, R14 → R9**.
 
 ### Work the way you would on the job
 
@@ -131,10 +134,10 @@ Each module opens with **the request** as it arrives from a colleague, includes 
 
 ## Industry challenges (optional)
 
-Challenges that extend the modules with what you see most on a real job: a vendor that changes the schema and the units, stopped at the door by a data contract in a schema registry (R1), **Delta Lake** next to
+Optional challenges extend the modules with what you see most on a real job: a vendor that changes the schema and the units, stopped at the door by a data contract in a schema registry (R1), **Delta Lake** next to
 Iceberg (R2), **Polars** at 5× scale with a benchmark done with method (R3), dimension history with **SCD2** in dbt (R4), **LightGBM** with the business metric
 and the why of each alert, compared with the default policy through a block bootstrap (R5), **drift** that catches a silent unit change without alert fatigue (R6), safe **text-to-SQL** (R7), **legacy code** with
-bugs, regression tests, a postmortem and a coding agent you supervise (R8), a map onto **Databricks** (R9), a **local LLM gateway** with per-team limits (R11), **edge vision** (R14) and an **architecture decision dossier** (R15). Guides in [`guide/challenges/`](guide/challenges/README.md); `make challenge-N` checks one, `make challenges` all of them.
+bugs, regression tests, a postmortem and a coding agent you supervise (R8), a map onto **Databricks** (R9), a **local LLM gateway** with per-team limits (R11), **preference tuning** (R12), **serving capacity and distributed training** (R13), **edge vision** (R14) and an **architecture decision dossier** (R15). Guides in [`guide/challenges/`](guide/challenges/README.md); `make challenge-N` checks one, `make challenges` all of them.
 
 ## What your machine needs
 
@@ -212,7 +215,7 @@ plant network enforcement and real costs need a real environment.
 
 ```
 README.md  CLAUDE.md  Makefile  compose.yaml  platform.env
-guide/      the guides (00_foundations … 20_process_control), glossary, role paths and challenges/ (see the index)
+guide/      the guides (00_foundations … 21_durable_agents), glossary, role paths and challenges/ (see the index)
 notes/      YOUR decision notebook
 platform/   what the platform team gives you (simulator, configs, manuals corpus, Keycloak realm…) — not edited
 data/       the plant's history (Parquet) — read only

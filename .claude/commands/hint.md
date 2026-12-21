@@ -1,6 +1,6 @@
 ---
 description: Gives the NEXT hint for module N, from least to most help, without giving away the solution
-argument-hint: <module number 0-20 or challenge RN>
+argument-hint: <module number 0-21 or challenge RN>
 ---
 The learner is stuck on **module $ARGUMENTS**. First read the module's **rules file** if one exists (`.claude/rules/m15.md` for modules 15, 16 and 17, `m16.md`, `m18.md`, `r08.md` for R8) and run `make status N=$ARGUMENTS` to see the stored **hint level** and notes. Then read the module's **mode** (`make modes`, or `modes.json`; missing = `guided`). Then read that module's guide (the file in `guide/` that starts with the two-digit number; for a challenge `RN`, `guide/challenges/RN_*.md`) and their current code.
 
