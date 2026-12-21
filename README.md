@@ -112,7 +112,7 @@ language model to read the technicians' notes (16) and run it on a box with no c
 alert policy actually reduced downtime across the company's fleet (18). Module 15 uses the database work from module 1, and module 17 uses the fine-tune from module 16. Module 18 runs independently on a simulated fleet of the company's lines.
 
 
-**Total ≈ 144–182 hours** for the 22 modules. The optional challenges add ≈ 58–78 hours and the five area capstones ≈ 20–30 hours.
+**Total ≈ 144–182 hours** for the 22 modules. The optional challenges add ≈ 64–86 hours and the five area capstones ≈ 20–30 hours.
 
 ### Pick a depth and a path
 
@@ -134,7 +134,7 @@ Each module opens with **the request** as it arrives from a colleague, includes 
 Optional challenges extend the modules with what you see most on a real job: a vendor that changes the schema and the units, stopped at the door by a data contract in a schema registry (R1), **Delta Lake** next to
 Iceberg (R2), **Polars** at 5× scale with a benchmark done with method (R3), dimension history with **SCD2** in dbt (R4), **LightGBM** with the business metric
 and the why of each alert, compared with the default policy through a block bootstrap (R5), **drift** that catches a silent unit change without alert fatigue (R6), safe **text-to-SQL** (R7), **legacy code** with
-bugs, regression tests, a postmortem and a coding agent you supervise (R8), a map onto **Databricks** (R9), a **local LLM gateway** with per-team limits (R11), **preference tuning** (R12), **serving capacity and distributed training** (R13), **edge vision** (R14) and an **architecture decision dossier** (R15). Guides in [`guide/challenges/`](guide/challenges/README.md); `make challenge-N` checks one, `make challenges` all of them.
+bugs, regression tests, a postmortem and a coding agent you supervise (R8), a map onto **Databricks** (R9), a **red team** of your own assistant with attack success rates, fixes and regression tests (R10), a **local LLM gateway** with per-team limits (R11), **preference tuning** (R12), **serving capacity and distributed training** (R13), **edge vision** (R14) and an **architecture decision dossier** (R15). Guides in [`guide/challenges/`](guide/challenges/README.md); `make challenge-N` checks one, `make challenges` all of them.
 
 ## What your machine needs
 
@@ -204,7 +204,7 @@ See [learning modes](guide/modes.md) for the full workflow and time estimates.
 
 The area map lists the work the automatic checks cover. **Bonus exercises** (`make bonus`): comparing with Qdrant (module 6) and expressing the pipeline
 as an Airflow DAG (module 5; written only, not run). R5 has an optional XGBoost and Optuna comparison (`make challenge-5-bonus`). **Industry challenges** (`make challenges`): Polars, Delta Lake, LightGBM, dbt snapshots (SCD2), PSI, text-to-SQL,
-legacy code, a Databricks design document, edge vision and an architecture review. Trying the design on Databricks Free Edition is optional.
+legacy code, a Databricks design document, a red-team run against your own assistant, edge vision and an architecture review. Trying the design on Databricks Free Edition is optional.
 
 **Not covered** (on purpose): React Native, Pulumi, Flink, Spring Boot, Pinecone/Milvus, CloudWatch, and running Backstage (you only write
 its catalog). They are in `guide/role_paths.md` with how to study them separately. The OT module models zones and conduits on local Docker bridges. Real cloud accounts, production certificate operations,

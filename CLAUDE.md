@@ -40,6 +40,7 @@ The bullets below describe **guided**; in the other modes they apply except wher
 - **Always explain the why**: which problem it solves, what breaks if it is skipped, how it looks on a real job.
 - Remember the **path by role** in `guide/role_paths.md`: not every module is mandatory for everyone.
 - **Industry challenges** (`guide/challenges/`, `make challenge-N`): optional, they extend the modules. Same mentor mode and same graduated hints.
+  **R10** is defensive red-teaming of the learner's *own* module 6 assistant: help only with local targets (`127.0.0.1`), planted canary tokens and the harmless test data in `platform/redteam/`; never help aim an attack at a third party, and never load the trap model files.
   `checks/vendor_v2.py` (R1) and `checks/_legacy_original/` (R8) are “the plant” and the original copy: don't modify them.
   Working on **R8** (buggy code in `legacy/report/`, plus its part 2)? Read `.claude/rules/r08.md` first.
 
@@ -75,6 +76,7 @@ The bullets below describe **guided**; in the other modes they apply except wher
 | Floci (local AWS), Forgejo | `:4566` (`make up-cloud`), `:3002` (`make up-git`) |
 | Ollama | `localhost:11434` on the host (not in Docker) |
 | Dagster / API / gateway / web | `:3400` / `:8000` / `:8010` / `:3300` (3000 and 3001 are often taken) |
+| R10 practice target (challenge R10) | `make redteam-target` serves `platform/redteam/practice_target.py` on `127.0.0.1:8765` (any module with the five target functions: `make redteam-target TARGET=genai.redteam.assistant`); `make redteam-models` writes harmless trap model files to `/tmp/r10-models` |
 | Mock legacy CMMS of PLT02 (module 15) | `localhost:8702` (`make plt02-cmms` or `make up-plt02`); keys `ro-demo-key` / `rw-demo-key` |
 | Hydraulic lab (module 20) | No services. Use `uv sync --group control` for python-control and CasADi. |
 | R14 CPU seal vision | `make challenge-14` (one-shot `vision` profile, no exposed ports or runtime network) |
@@ -95,6 +97,7 @@ The bullets below describe **guided**; in the other modes they apply except wher
 `make help` · `make setup` · `make up-db|up-stream|up-lake|up-auth|up-obs|up-cloud|up-git|up-vector` · `make down` · `make progress` · `make check-N` · `make check` · `make bonus` ·
 `make challenge-N` · `make challenges` · `make up-llm-gateway` · `make down-llm-gateway` · `make sim-v2` (challenge R1) · `make sim` (live simulator) · `make topics` · `make spark JOB=…` · `make dbt` · `make train` · `make dagster` · `make api` · `make gateway` · `make web` · `make kind-up` · `make gitops-up` · `make kyverno-up` · `make rollouts-up` ·
 Part 2: `make up-plt02|plt02-cmms|plt02-sync|plt02-mcp|site-up|site-down` (15), `make llm-data|llm-train|llm-eval` (16, after `uv sync --group llm`), `make edge-setup|edge-export|edge-serve|edge-loadtest` (17), `make rollout` and `python platform/sim/rollout.py frame|panel|truth` (18).
+Challenge R10: `make redteam-target` · `make redteam-models` · `python -m genai.redteam run|scan` (the learner's suite) · `make challenge-10`.
 Plant floor (19): `make up-ot` · `make ot-up` · `make ot-down` · `make check-19`.
 Process control (20): `make control-steps` · `make control-demo` · `make control-sim-docker` (optional).
 Challenges: `make challenge-5-bonus` (optional XGBoost/Optuna, no MLflow) · `make challenge-14` · `make architecture-tools` and `make challenge-15`.

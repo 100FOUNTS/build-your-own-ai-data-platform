@@ -113,6 +113,13 @@ mode:  ## Set a learning mode: make mode N=5 MODE=solo (N=all sets the default)
 modes:  ## Show the learning mode for every module and challenge
 	$(UV) run python platform/tools/modes.py show
 .PHONY: agents-md preflight gaps clear-failures path work-branch save borrow selftest incident incident-check incident-reset capstone capstone-check
+
+.PHONY: redteam-target redteam-models
+redteam-target:  ## R10: serve a target over HTTP on 127.0.0.1:8765 (TARGET=practice_target, or your genai.redteam.assistant)
+	$(UV) run python platform/redteam/target_shell.py --target $(or $(TARGET),practice_target) --port $(or $(PORT),8765)
+redteam-models:  ## R10: write harmless trap model files to /tmp/r10-models (never load them)
+	$(UV) run python platform/redteam/trap_model_files.py /tmp/r10-models /tmp/r10-models.marker
+.PHONY: agents-md path work-branch save borrow selftest incident incident-check incident-reset capstone capstone-check
 agents-md:  ## Regenerate AGENTS.md and the OpenCode mentor commands
 	$(UV) run python platform/tools/agents_md.py
 preflight:  ## Check this machine (make preflight N=7 limits it to one module)

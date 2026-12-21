@@ -208,6 +208,6 @@ The current SDK (v2) exposes `from mcp.server.mcpserver import MCPServer`; tools
 You add *LLM-as-judge* for **relevance** and other rubrics (recalibrating each one against fresh human labels, because the judge and the data drift), *tracing* of every agent step (module 10 helps here), prompt and model versioning, and continuous evaluation in production on real samples.
 **Courses:** *LLM Zoomcamp* (evaluated and monitored RAG), the *Hugging Face Agents Course*, and DeepLearning.AI's short courses on LangGraph and MCP (check whether they are still free).
 
-**Industry challenges (optional, once this module is green):** [R7 · Text-to-SQL](challenges/R7_text2sql.md) · [R11 · One gateway for every model](challenges/R11_model_gateway.md). Index: [`challenges/README.md`](challenges/README.md).
+**Industry challenges (optional, once this module is green):** [R7 · Text-to-SQL](challenges/R7_text2sql.md) · [R10 · Attack your own assistant](challenges/R10_attack_your_assistant.md) · [R11 · One gateway for every model](challenges/R11_model_gateway.md). Index: [`challenges/README.md`](challenges/README.md).
 
 → Next: [`07_backend.md`](07_backend.md)

@@ -20,6 +20,7 @@ If a word is missing, ask your mentor: `/why <word>`.
 **Block bootstrap** — resampling whole blocks (days, asset-weeks) instead of rows, so the confidence interval respects that neighbouring rows are not independent. Challenge R5. Module 18 resamples whole pumps for the same reason.
 **Burn rate** — how fast you are spending the error budget; 1× spends it exactly in the SLO window, 14.4× spends 2% of it in one hour. Module 10.
 **Canary release** — sending a small share of traffic to the new version first and widening it only while it stays healthy. Module 13.
+**Canary token** — a fake secret planted on purpose (in a prompt or a restricted document): if it shows up anywhere, in any encoding, something leaked. Challenge R10.
 **Champion / challenger** — the model in production and a freshly trained candidate, scored on the same holdout; the candidate replaces the champion only if it is clearly better. Module 5.
 **Chat template** — the exact way a model expects roles and turns to be wrapped in special tokens; training and serving must render it identically. Module 16.
 **Checkpoint (Spark)** — a record of the offsets a streaming job has processed, so it can resume without repeating or skipping.
@@ -58,6 +59,7 @@ If a word is missing, ask your mentor: `/why <word>`.
 **IAM** — identity and permission management in the cloud.
 **Iceberg (Apache)** — an open table format on top of Parquet with transactions, snapshots and schema evolution.
 **Idempotent consumer** — processing the same message twice gives the same result as processing it once.
+**Indirect prompt injection** — an instruction hidden in text the assistant reads (a manual, a web page, a tool description) rather than typed by the user. Challenge R10.
 **Internal network (Docker)** — a network created with `internal: true`: containers reach each other and nothing else (no gateway, no DNS to the outside). Module 15.
 **JWKS** — the set of public keys used to verify the signatures of an issuer's JWTs.
 **JWT** — a signed token that carries identity and roles (`iss`, `aud`, `exp`, …).
@@ -127,3 +129,4 @@ If a word is missing, ask your mentor: `/why <word>`.
 **UniForm** — a Delta option that lets Iceberg engines read the same table. Challenge R2.
 **Valkey** — the open-source fork of Redis (same protocol).
 **Watermark** — the position a sync has reached (usually the newest source timestamp or id it has stored), so the next run asks only for what changed. Module 15.
+**Wilson interval** — a confidence interval for a rate (successes out of trials) that stays open at 0 and at 1, unlike the simple `p ± z·√(p(1-p)/n)`. Challenge R10.

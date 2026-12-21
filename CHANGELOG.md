@@ -10,7 +10,7 @@ Changes to the exercise and its repository tools are recorded here. This file fo
 - Module 19 reads simulated plant-floor data through industrial protocols. Module 20 moves
   from PID to model predictive control in simulation. Module 21 adds a durable
   agent workflow with Temporal.
-- Challenges cover a shared model gateway (R11), preference tuning (R12), serving and
+- Challenges cover a red team of your own assistant (R10), a shared model gateway (R11), preference tuning (R12), serving and
   distributed training (R13), seal inspection with vision (R14), and an architecture
   decision (R15). R5 adds a boosting comparison.
 - Area capstone commands generate handoff templates and check their form and evidence.

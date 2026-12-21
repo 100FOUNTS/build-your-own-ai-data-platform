@@ -106,7 +106,7 @@ MODULES = {
         ("postgres", "ollama"),
         (1,),
         ("genai/**", "db/migrations/*rag*.sql"),
-        excludes=("genai/text2sql.py", "genai/chat.py"),
+        excludes=("genai/text2sql.py", "genai/chat.py", "genai/redteam/**"),
     ),
     7: Exercise(
         "Backend",
@@ -387,6 +387,21 @@ CHALLENGES = {
         paths=("services/edge/capacity.py", "experiments/distributed/**", "reports/r13/*.json"),
         slow=True,
         extends=(17,),
+    ),
+    10: Exercise(
+        "Attack your own assistant",
+        "test_r10_redteam.py",
+        PLATFORM,
+        needs=(6,),
+        paths=(
+            "genai/redteam/**",
+            "genai/redteam.py",
+            "genai/guardrails.py",
+            "docs/security/**",
+            "tests/test_r10_*.py",
+            "reports/r10/**",
+        ),
+        extends=(6,),
     ),
 }
 

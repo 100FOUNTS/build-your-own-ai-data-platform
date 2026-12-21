@@ -118,6 +118,10 @@ vision = [
     "onnxscript==0.7.2",
 ]
 
+# Challenge R10 (attack your own assistant): `uv sync --group redteam`. Only needed if you scan model files with picklescan.
+# Optional alternatives, not installed here: ModelScan (`uvx modelscan==0.8.8`), garak and PyRIT (see the guide).
+redteam = ["picklescan==1.0.5"]
+
 [tool.uv]
 package = false
 default-groups = ["dev", "agents"]
