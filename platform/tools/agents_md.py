@@ -14,7 +14,7 @@ OPENCODE_CLIENT = OPENCODE_COMMANDS / CLIENT_PROMPT.name
 def portable_text(text: str) -> str:
     """Preserve the mentor rules and apply them to the copied client prompt too."""
     return re.sub(r"\bClaude\b(?! Code\b)", "the agent", text).replace(
-        f"`{CLIENT_PROMPT}`", f"`{CLIENT_PROMPT}`, `{OPENCODE_CLIENT}`"
+        f"`{CLIENT_PROMPT.as_posix()}`", f"`{CLIENT_PROMPT.as_posix()}`, `{OPENCODE_CLIENT.as_posix()}`"
     )
 
 
