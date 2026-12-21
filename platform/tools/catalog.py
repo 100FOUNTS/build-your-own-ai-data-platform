@@ -245,6 +245,20 @@ MODULES = {
         paths=("experiments/**",),
         slow=True,
     ),
+    19: Exercise(
+        "Plant floor: OT data",
+        "test_m19_plant_floor.py",
+        EDGE,
+        ("ot-plc", "ot-broker", "ot-db"),
+        paths=("services/ot/**", "deploy/ot/**"),
+        slow=True,
+    ),
+    20: Exercise(
+        "Control: from PID to MPC",
+        "test_m20_process_control.py",
+        EDGE,
+        paths=("process_control/**",),
+    ),
 }
 
 CHALLENGES = {

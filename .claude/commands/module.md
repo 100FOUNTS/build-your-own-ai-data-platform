@@ -1,6 +1,6 @@
 ---
 description: Starts module N in the learner's mode (solo, guided or walkthrough; default guided)
-argument-hint: <module number 0-18 or challenge R1-R9>
+argument-hint: <module number 0-20 or challenge R1-R9>
 ---
 The learner wants to start **module $ARGUMENTS**. Read the file in `guide/` whose name starts with that module's two-digit number (for example `guide/03_lakehouse.md` for 3). If it is a challenge (`R1`…`R9`), read `guide/challenges/RN_*.md`.
 

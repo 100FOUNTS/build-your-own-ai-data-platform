@@ -95,6 +95,8 @@ Pick two or three areas for the job you want. The [role paths](guide/role_paths.
 | # | Module | What you build | Tools | Hours |
 |---|---|---|---|---|
 | 17 | [Serve it at the edge](guide/17_edge_inference.md) | The fine-tune as a GGUF (Q8_0 and Q4_K_M) behind llama-server with JSON-schema constrained output, a 20-technician load test (TTFT, p95, tokens/s), a decision record against an SLO; bonus: a confidence-based escalation gateway | llama.cpp, GGUF, JSON Schema/GBNF, httpx/asyncio | 5–7 |
+| 19 | [Plant floor: OT data](guide/19_plant_floor.md) | Read-only PLC subscription, a versioned tag map, store and forward, an event-time historian, and OT/DMZ/IT separation | OPC UA, Mosquitto, Sparkplug B, TimescaleDB | 9–12 |
+| 20 | [Control: from PID to MPC](guide/20_process_control.md) | Identify a two-pump tank, tune PID, shift pumping by tariff with constrained MPC, and test operator takeover and fallback | python-control, CasADi, hydraulic simulator | 8–10 |
 
 ### Full-platform integration
 
@@ -109,14 +111,14 @@ language model to read the technicians' notes (16) and run it on a box with no c
 alert policy actually reduced downtime across the company's fleet (18). Module 15 uses the database work from module 1, and module 17 uses the fine-tune from module 16. Module 18 runs independently on a simulated fleet of the company's lines.
 
 
-**Total ≈ 130–159 hours.**
+**Total ≈ 138–169 hours.**
 
 ### Pick a depth and a path
 
 - **Complete** means doing the full module. **Expert** adds its optional industry challenges where available.
 - **Mode** controls how you work through that depth. Pick solo, guided or walkthrough per module.
 - Run `make path` to list jobs. For example, `make path ROLE=data-engineer` saves the role and `make next` follows its order. Progress shows how many modules you have mastered for that role.
-- For the whole platform, choose `make path ROLE=all`. The recommended order is **0, 1 → 2, R1, 3, R2, R3, R4 → 4, R5, R6, 5 → 6, R7 → 7, 8, 9 → 10, 11, 12, 13 → 14, R8 → 15 → 16, 17 → 18 → R9**.
+- For the whole platform, choose `make path ROLE=all`. The recommended order is **0, 1 → 2, R1, 3, R2, R3, R4 → 4, R5, R6, 5 → 6, R7 → 7, 8, 9 → 10, 11, 12, 13 → 14, R8 → 15 → 16, 17 → 18 → 19, 20 → R9**.
 
 ### Work the way you would on the job
 
@@ -200,14 +202,14 @@ as an Airflow DAG (module 5; written only, not run). **Industry challenges** (`m
 legacy code and Databricks (the last one as a design document; trying it on Databricks Free Edition is optional and not checked).
 
 **Not covered** (on purpose): React Native, Pulumi, Flink, Spring Boot, Pinecone/Milvus, CloudWatch, and running Backstage (you only write
-its catalog). They are in `guide/role_paths.md` with how to study them separately. And everything runs locally: real cloud accounts, TLS, multi-zone
-networks and real costs need a real environment.
+its catalog). They are in `guide/role_paths.md` with how to study them separately. The OT module models zones and conduits on local Docker bridges. Real cloud accounts, production certificate operations,
+plant network enforcement and real costs need a real environment.
 
 ## Repository map
 
 ```
 README.md  CLAUDE.md  Makefile  compose.yaml  platform.env
-guide/      the guides (00_foundations … 18_experiments), glossary, role paths and challenges/ (R1 … R9)
+guide/      the guides (00_foundations … 20_process_control), glossary, role paths and challenges/ (R1 … R9)
 notes/      YOUR decision notebook
 platform/   what the platform team gives you (simulator, configs, manuals corpus, Keycloak realm…) — not edited
 data/       the plant's history (Parquet) — read only

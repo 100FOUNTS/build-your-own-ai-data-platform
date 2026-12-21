@@ -21,7 +21,7 @@ and [challenge guides](challenges/README.md).
 | **Edge AI / inference engineer (LLM serving)** `edge-ai` | 0 · 10 · 16 · 17 | 1 · 6 · 7 | R7 | GGUF quantization, schema-constrained output, 20-user load tests, and measured TTFT, p95 latency and throughput. | Embedded firmware, power profiling, accelerator fleets, and hardware qualification. |
 | **Data scientist** `data-scientist` | 0 · 4 · 5 · 10 · 18 | 1 · 3 · 6 · 7 | R5 · R6 · R7 | Power, a randomized staggered rollout, DiD, event studies and placebo checks, pump-level bootstrap, and a decision memo. | Working with live stakeholders and the real data collection or governance that shapes a study. |
 | **AI engineer (applications)** `ai-applications` | 0 · 6 · 7 · 10 · 15 · 17 | 1 · 16 | R7 · R8 | Evaluated RAG, guardrails, MCP, trace evidence, and schema-constrained edge inference. | Consumer-scale serving, product analytics, and managing long-running production feedback. |
-| **Industrial AI** `industrial-ai` | 0 · 1 · 2 · 4 · 14 · 15 · 18 | 7 · 8 · 11 | R1 · R6 | Plant data quality, predictive maintenance, legacy maintenance systems, alert integration, and a rollout decision. | Physical controllers, operational-technology networks, safety certification, and real field data. |
+| **Industrial AI** `industrial-ai` | 0 · 1 · 2 · 4 · 14 · 15 · 18 · 19 · 20 | 7 · 8 · 11 | R1 · R6 | Plant data quality, predictive maintenance, legacy maintenance systems, rollout decisions, and simulated OT integration, and PID and MPC control with fallback. | Physical controllers, production OT networks, safety certification, and real field data. |
 | **Agentic AI** `agentic-ai` | 0 · 6 · 10 · 15 | 1 · 7 | R7 | Bounded tool use, an evaluated RAG agent, MCP permissions, and traces of individual tool calls. | Long-horizon agents, browser and computer use, and distributed agent operations. |
 | **AI Solutions Architect** `ai-solutions-architect` | 0 · 6 · 8 · 11 · 14 · 15 · 18 | 1 · 7 | R8 · R9 | Architecture decisions with alternatives, an authenticated end-to-end demo, client constraints, runbooks, and rollout evidence. | Vendor procurement, enterprise-scale cost modelling, and production governance across teams. |
 | **AI Platform** `ai-platform` | 0 · 5 · 10 · 11 · 12 · 13 · 14 | 1 · 3 · 4 · 6 · 7 · 8 · 9 | R6 · R8 | A data and training workflow operated with SLOs, signed releases, GitOps, and a platform runbook. | A multi-tenant GPU platform, managed feature stores, and developer self-service at scale. |
@@ -29,7 +29,7 @@ and [challenge guides](challenges/README.md).
 | **AI Security Engineer** `ai-security` | 0 · 6 · 8 · 10 · 13 · 15 | 1 · 7 · 9 · 12 | R7 | A threat model, OIDC and scoped secrets, RAG guardrails, a signed supply chain, and an offline least-privilege service. | Formal assurance, adversarial model research, and production security response. |
 | **Foundation Model / Post-Training** `post-training` | 0 · 16 · 17 | — | — | A reproducible LoRA fine-tune, prompt and rules baselines, held-out evaluation, and edge export trade-offs. | Pretraining, preference optimization, alignment research, and distributed training. |
 | **AI Infrastructure** `ai-infrastructure` | 0 · 10 · 11 · 12 · 13 · 17 | 1 · 6 · 7 · 9 · 16 | R9 | Repeatable IaC, container scheduling, signed releases, tracing and performance evidence from local inference. | GPU schedulers, accelerator networking, multi-zone capacity, and production cost tuning. |
-| **Everything** `all` | 0–18 in the [complete order](../README.md#pick-a-depth-and-a-path) | — | R1 · R2 · R3 · R4 · R5 · R6 · R7 · R8 · R9 | A complete local industrial AI platform, from ingestion through an authenticated alert and a measured rollout. | Production operations, field deployment, and deep specialization in any single stack component. |
+| **Everything** `all` | 0–20 in the [complete order](../README.md#pick-a-depth-and-a-path) | — | R1 · R2 · R3 · R4 · R5 · R6 · R7 · R8 · R9 | A complete local industrial AI platform, from ingestion through an authenticated alert and a measured rollout. | Production operations, field deployment, and deep specialization in any single stack component. |
 
 ## Suggested learning modes
 
@@ -48,7 +48,7 @@ above. The [mode guide](modes.md) explains how to switch.
 | **Edge AI / inference engineer (LLM serving)** | 17 | 0 · 16 · 10 | 4 · 6 |
 | **Data scientist** | 4 · 18 | 0 · 5 | 1 · 3 · 10 |
 | **AI engineer (applications)** | 6 | 0 · 7 · 15 · 17 | 1 · 10 |
-| **Industrial AI** | 2 · 15 · 18 | 0 · 1 · 4 · 14 | 7 · 8 · 11 |
+| **Industrial AI** | 2 · 15 · 18 · 19 · 20 | 0 · 1 · 4 · 14 | 7 · 8 · 11 |
 | **Agentic AI** | 6 | 0 · 10 · 15 | 1 · 7 |
 | **AI Solutions Architect** | 14 · 15 | 0 · 6 · 8 · 11 · 18 | 1 · 7 |
 | **AI Platform** | 5 · 13 | 0 · 10 · 11 · 12 · 14 | 1 · 3 · 4 · 6 · 7 · 8 · 9 |

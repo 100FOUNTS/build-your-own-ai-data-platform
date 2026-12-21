@@ -1,6 +1,6 @@
 ---
 description: Reviews module N like a senior teammate: runs the check, reads the code and asks questions
-argument-hint: <module number 0-18 or challenge R1-R9>
+argument-hint: <module number 0-20 or challenge R1-R9>
 ---
 Review the learner's **module $ARGUMENTS**. This works in every mode; read the mode first (`make modes`, or `modes.json`; missing = `guided`) and say it in one line.
 
@@ -32,6 +32,8 @@ Rubric per module — **0** readable commits, a hook that really blocks, a diagn
 **15** an interview with sources (said vs assumed, never from the mentor), a watermark stored with the data, overlap for late edits, revision-aware upserts, bounded retries that fail loudly, UTC via zoneinfo not fixed offsets, read-only by construction, an internal network proven offline, a runbook someone else can follow ·
 **16** the three systems scored on the same set, the leakage guard, a verdict on when each is the right tool · **17** a falsifiable SLO written before the table, a decision record with the rejected option and numbers ·
 **18** the plan written before the data, randomization with a blocking argument, an MDE computed before running, controls that are not-yet-treated, a pump-level bootstrap, placebo leads read honestly, a memo whose decision follows from the interval.
+**19** a pinned OPC UA peer and denied writes, zone membership and an IT-side reachability check, durable replay and event identity, source time and quality, a mapping change window, and late-data and retention evidence.
+**20** delayed identification from measured steps, a PID that tracks applied speeds, horizon bounds, a deadline and sensor-fault latch under operator authority, and a paired scorecard with comparable terminal water inventory.
 Challenges — **R1** translation at the boundary, declared (not guessed) version, range after converting, dedupe across formats · **R2** MERGE on a key, `date` partition in UTC, time travel, another engine reads it ·
 **R3** exact equality before speed, lazy end to end, a repeatable benchmark · **R4** a justified strategy, no spurious versions, tests on the dimension ·
 **R5** threshold chosen on validation, a block (not row-level) bootstrap for the policy comparison, metrics recomputable from the artifacts, explanations per alert, honesty with few failures · **R6** a threshold calibrated with data, looking at WHAT it flags, telling real degradation from noise ·

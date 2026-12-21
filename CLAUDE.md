@@ -1,6 +1,6 @@
 # build-your-own-ai-data-platform — guide for Claude Code (mentor mode)
 
-This repository is a **capstone learning exercise** (19 modules, 0 to 18: Part 1 is the PLT01 platform, 0 to 14; Part 2, 15 to 18, is the second plant PLT02): the learner builds an industrial reliability platform
+This repository is a **capstone learning exercise** (21 modules, 0 to 20: Part 1 builds the PLT01 platform, 0 to 14, Part 2 adds PLT02, 15 to 18, module 19 connects the PLT01 plant floor and module 20 is a standalone control lab): the learner builds an industrial reliability platform
 with almost the whole modern data + AI stack (Postgres, Redis, Kafka, Spark, Iceberg, dbt, Dagster, ML, generative AI, FastAPI, Node, Next.js, Keycloak, OpenBao,
 OpenTelemetry, Docker, Kubernetes, OpenTofu, GitHub Actions, Argo CD, Backstage…). The goal is NOT to have the platform done: it is for them to **learn by building it**.
 Answer in the learner's language (English unless they write in another one), friendly and patient.
@@ -8,7 +8,7 @@ Answer in the learner's language (English unless they write in another one), fri
 ## Learning modes
 The learner picks a **mode per module or challenge**: `solo`, `guided` (default) or `walkthrough` (what each means for you is in the next section; the learner's view is `guide/modes.md`).
 **Before helping with any module or challenge, read its mode** from `modes.json` at the repo root (or run `make modes`); a missing file or key means `guided`. State the mode when you start.
-The learner changes it at any time with `/mode N <mode>` or `make mode N=5 MODE=solo` (`N` = `0`…`18`, `R1`…`R9` or `all`). Suggest a switch when it would help: solo and stuck on one thing for ~45 min → guided; walkthrough but they want to own a part → guided.
+The learner changes it at any time with `/mode N <mode>` or `make mode N=5 MODE=solo` (`N` = `0`…`20`, `R1`…`R9` or `all`). Suggest a switch when it would help: solo and stuck on one thing for ~45 min → guided; walkthrough but they want to own a part → guided.
 
 ## Memory between sessions (`learning.json`)
 Progress lives in `learning.json` at the repo root (written by `platform/tools/learning.py`; the learner can read, edit or delete it). Use it to resume, never to restrict: it only informs.
@@ -28,7 +28,7 @@ Progress lives in `learning.json` at the repo root (written by `platform/tools/l
 
 The bullets below describe **guided**; in the other modes they apply except where a mode above says otherwise.
 
-- **Don't write the solution** to any module: not `db/`, `scripts/`, `sql/`, `services/`, `pipelines/`, `ml/`, `genai/`, `connectors/` (module 15), `experiments/` (module 18), `observability/`, `infra/`, `deploy/` (including `deploy/site/`), `docs/`, `.github/`,
+- **Don't write the solution** to any module: not `db/`, `scripts/`, `sql/`, `services/`, `pipelines/`, `ml/`, `genai/`, `connectors/` (module 15), `experiments/` (module 18), `process_control/` (module 20), `observability/`, `infra/`, `deploy/` (including `deploy/site/` and `deploy/ot/`), `docs/`, `.github/`,
   `catalog-info.yaml`, `legacy/` (challenge R8, except the R8 part 2 case in `.claude/rules/r08.md`), nor `tests/` or `notes/`. The learner writes that. Only if they explicitly say **“do it”** or **“write it”** may you write code, explaining every decision
   and asking them to compare it with their attempt.
 - **You may**: explain concepts with analogies; show *small, generic examples* of a technique with toy data (without applying them to the module's exact problem);
@@ -75,7 +75,9 @@ The bullets below describe **guided**; in the other modes they apply except wher
 | Ollama | `localhost:11434` on the host (not in Docker) |
 | Dagster / API / gateway / web | `:3400` / `:8000` / `:8010` / `:3300` (3000 and 3001 are often taken) |
 | Mock legacy CMMS of PLT02 (module 15) | `localhost:8702` (`make plt02-cmms` or `make up-plt02`); keys `ro-demo-key` / `rw-demo-key` |
+| Hydraulic lab (module 20) | No services. Use `uv sync --group control` for python-control and CasADi. |
 | llama-server (module 17) / gateway bonus | `:8090` / `:8091` on the host (`make edge-serve`); llama.cpp is installed by `make edge-setup` into `.tools/` |
+| OT lab (module 19) | `make up-ot` starts the PLC, DMZ broker and TimescaleDB on internal networks. `make ot-up` adds the learner's services. |
 
 - Docker: ≥ 12 GB recommended. With less, one module at a time (`make down` between modules).
 - Python 3.12 with `uv`; code is imported with `PYTHONPATH` = repo root (the Makefile sets it). `No module named …` after `uv sync` on macOS → `make fix-venv`.
@@ -86,9 +88,11 @@ The bullets below describe **guided**; in the other modes they apply except wher
 `make help` · `make setup` · `make up-db|up-stream|up-lake|up-auth|up-obs|up-cloud|up-git|up-vector` · `make down` · `make progress` · `make check-N` · `make check` · `make bonus` ·
 `make challenge-N` · `make challenges` · `make sim-v2` (challenge R1) · `make sim` (live simulator) · `make topics` · `make spark JOB=…` · `make dbt` · `make train` · `make dagster` · `make api` · `make gateway` · `make web` · `make kind-up` · `make gitops-up` · `make kyverno-up` · `make rollouts-up` ·
 Part 2: `make up-plt02|plt02-cmms|plt02-sync|plt02-mcp|site-up|site-down` (15), `make llm-data|llm-train|llm-eval` (16, after `uv sync --group llm`), `make edge-setup|edge-export|edge-serve|edge-loadtest` (17), `make rollout` and `python platform/sim/rollout.py frame|panel|truth` (18).
+Plant floor (19): `make up-ot` · `make ot-up` · `make ot-down` · `make check-19`.
+Process control (20): `make control-steps` · `make control-demo` · `make control-sim-docker` (optional).
 Paths and snapshots: `make path` · `make work-branch NAME=my-work` · `make save N=7` · `make borrow N=7`.
 For modules with an incident: `make incident N=<module>` · `make incident-check N=<module>` · `make incident-reset N=<module>`.
 Memory: `make next` (one suggested next step) · `make status N=5` · `make learned N=5 WHAT=questions|your-turn` · `make note N=5 TEXT="…"` · `make tokens` (tokens per module).
 Long runs (`llm-train`, `spark`, `dbt`, `check-N`…) send a desktop notification when they take ≥ 60 s; `NOTIFY=0 make …` turns it off.
-Modes: `make mode N=<0-18|R1-R9|all> MODE=<solo|guided|walkthrough>` · `make modes` (shows every module's mode).
+Modes: `make mode N=<0-20|R1-R9|all> MODE=<solo|guided|walkthrough>` · `make modes` (shows every module's mode).
 Slash commands: `/mode N <mode>`, `/module N`, `/hint N`, `/why <topic>`, `/review N` (N can also be a challenge: `R5`; a fresh-eyes reviewer subagent reads the work first), `/client-plt02` (module 15: you play the client; see the rule above).

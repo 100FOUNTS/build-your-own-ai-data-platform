@@ -60,6 +60,21 @@ down:  ## Stop everything (keeps the data in the volumes)
 ps:  ## What is running
 	$(DC) --profile all ps
 
+.PHONY: up-ot ot-up ot-down check-19
+OT_PKI_DIR ?= ./.ot/pki
+OT_UV = $(UV) run --only-group ot --only-group dev
+OT_COMPOSE = $(DC) --profile ot -f compose.yaml -f deploy/ot/compose.yaml
+
+up-ot:  ## Module 19: provision the lab certificates and start the PLC, broker and TimescaleDB
+	$(OT_UV) python platform/ot/pki.py init "$(OT_PKI_DIR)"
+	$(DC) --profile ot up -d --build --wait ot-plc ot-broker ot-db
+
+ot-up: up-ot  ## Module 19: also start your gateway and historian
+	$(OT_COMPOSE) up -d --build --wait ot-gateway ot-historian
+
+ot-down:  ## Module 19: stop the OT lab, preserving databases and queues
+	$(if $(wildcard deploy/ot/compose.yaml),$(OT_COMPOSE),$(DC) --profile ot) stop ot-plc ot-broker ot-db $(if $(wildcard deploy/ot/compose.yaml),ot-gateway ot-historian)
+
 # ------------------------------------------------------------------ starting data
 history:  ## Generate 90 days of history (Parquet) in data/history
 	$(UV) run python platform/tools/make_history.py
@@ -112,13 +127,17 @@ note:  ## Add a note to an exercise (make note N=5 TEXT="...")
 tokens:  ## Show Claude Code token usage per exercise
 	$(LEARNING) tokens
 progress-all:
-	$(NOTIFY_AFTER) progress-all -- $(UV) run python platform/tools/progress.py --all
+	$(NOTIFY_AFTER) progress-all -- $(UV) run --group ot python platform/tools/progress.py --all
+check-19:  ## Module 19: check an isolated copy of your OT lab
+	$(NOTIFY_AFTER) check-19 -- $(OT_UV) pytest checks/test_m19_plant_floor.py; \
+	rc=$$?; $(OT_UV) python platform/tools/learning.py record-check 19 $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
+
 check-%:  ## Check one module: make check-3
 	file=$$($(CATALOG) -- $(call shell_quote,$*)) || exit $$?; \
-	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run pytest "$$file"; \
+	$(NOTIFY_AFTER) $(call shell_quote,check-$*) -- $(UV) run $(if $(filter 20,$*),--group control) pytest "$$file"; \
 	rc=$$?; $(LEARNING) record-check $(call shell_quote,$*) $$( [ $$rc -eq 0 ] && echo pass || echo fail ) >/dev/null 2>&1; exit $$rc
 check:  ## All checks (modules you haven't built yet fail with a clear message)
-	$(UV) run pytest checks
+	$(UV) run --group ot pytest checks
 bonus:  ## Optional extra exercises
 	$(UV) run pytest checks -m bonus
 challenge-%:  ## Check one industry challenge: make challenge-3  (guide/challenges/)
@@ -183,3 +202,12 @@ edge-loadtest:  ## Module 17: 20 technicians against the server:  make edge-load
 	$(NOTIFY_AFTER) edge-loadtest -- $(UV) run python -m services.edge.loadtest --label $${QUANT:-Q4_K_M} --quality
 rollout:  ## Module 18: generate the staggered-rollout panel from data/rollout/design.json:  make rollout SEED=18
 	$(UV) run python platform/sim/rollout.py panel --design data/rollout/design.json --seed $${SEED:-18} --out data/rollout/panel.csv
+
+# ------------------------------------------------------------------ Process control (module 20)
+.PHONY: control-steps control-demo control-sim-docker
+control-steps:  ## Module 20: print the commissioning step-test CSV
+	@$(UV) run --no-project --python 3.12 python platform/control/hydraulic_lab.py step-test
+control-demo:  ## Module 20: compare your PID and MPC on the same replay
+	@PYTHONPATH="platform/control:$(CURDIR)" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 $(UV) run --group control python -m process_control.compare
+control-sim-docker:  ## Module 20: run just the offline hydraulic fixture in Docker
+	@$(DC) --profile control run --rm -T control-sim

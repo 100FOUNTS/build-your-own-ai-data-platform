@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from catalog import EXERCISES, dependencies
 
-_COMPLETE = "0 1 2 R1 3 R2 R3 R4 4 R5 R6 5 6 R7 7 8 9 10 11 12 13 14 R8 15 16 17 18 R9"
+_COMPLETE = "0 1 2 R1 3 R2 R3 R4 4 R5 R6 5 6 R7 7 8 9 10 11 12 13 14 R8 15 16 17 18 19 R9"
 COMPLETE_ORDER = tuple(dict.fromkeys((*_COMPLETE.split(), *EXERCISES)))
 
 
@@ -35,7 +35,7 @@ ROLES = {
     "edge-ai": Role("Edge AI / inference engineer", "0 16 17 10", "R7"),
     "data-scientist": Role("Data scientist", "0 4 5 10 18", "R5 R6 R7"),
     "ai-applications": Role("AI engineer (applications)", "0 6 7 10 15 17", "R7 R8"),
-    "industrial-ai": Role("Industrial AI", "0 1 2 4 14 15 18", "R1 R6"),
+    "industrial-ai": Role("Industrial AI", "0 1 2 4 14 15 18 19 20", "R1 R6"),
     "agentic-ai": Role("Agentic AI", "0 6 10 15", "R7"),
     "ai-solutions-architect": Role("AI Solutions Architect", "0 6 8 11 14 15 18", "R8 R9"),
     "ai-platform": Role("AI Platform", "0 5 10 11 12 13 14", "R6 R8"),

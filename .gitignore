@@ -12,4 +12,5 @@ ml/notes_llm/artifacts/
 /learning.json
 /modes.json
 /.incidents/
+/.ot/
 /notes/incident_m*.md

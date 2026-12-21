@@ -21,11 +21,19 @@ Only R8 hands you code, because the challenge is precisely inheriting it.
 
 **Total ≈ 33–41 hours.** `make challenges` runs them all. The challenges are not part of `make check` or `make progress`: they are optional.
 
+For additional independent practice in industrial control, use this module.
+
+| Module | What you build | Services | Check |
+|---|---|---|---|
+| [M20](../20_process_control.md) Control: from PID to MPC | System identification, PID, constrained MPC and supervisor fallback | none | `make check-20` |
+
 ## In what order
 - Each challenge comes **after** its module (R1 after 2, R2–R4 after 3, R5–R6 after 4, R7 after 6, R8 whenever you like, R9 at the end).
 - The R2, R3, R5, R6 and R7 checks build their own input data (like the module 4 check): they don't depend on your earlier modules being perfect.
   R1 uses your module 2 consumer and R4 your module 3 dbt project, because they extend them.
 - By role (see [`../role_paths.md`](../role_paths.md)): **data** R1 · R2 · R3 · R4 · R8 · R9 · **ML/AI** R5 · R6 · R7 · R8 · **backend/platform** R1 · R7 · R8.
+
+For PLC data, MQTT replay and a historian, see [module 19](../19_plant_floor.md) in the main path.
 
 ## How to work
 Challenges use the same three modes as modules: **solo**, **guided** (default) and **walkthrough**.

@@ -7,7 +7,8 @@
 #   cloud    Floci (local AWS)
 #   git      Forgejo (Git + registry, for GitOps)
 #   plt02    mock legacy CMMS of the second plant (module 15)
-# Shortcuts: make up-db, up-stream, up-lake, up-auth, up-obs, up-cloud, up-git, up-plt02 · make down · make ps
+#   ot       simulated PLC, DMZ MQTT broker and TimescaleDB (module 19)
+# Shortcuts: make up-db, up-stream, up-lake, up-auth, up-obs, up-cloud, up-git, up-plt02, up-ot · make down · make ps
 # Local DEVELOPMENT credentials. Module 8 teaches you to get them out of the code.
 # Ollama runs on your machine (not in Docker) to use the GPU: containers see it as host.docker.internal:11434.
 
@@ -209,6 +210,72 @@ services:
     profiles: [plt02, all]
     ports: ["127.0.0.1:8702:8702"]
 
+  # ----------------------------------------------------------------- ot (module 19)
+  ot-plc:
+    image: ${OT_RUNTIME_IMAGE:-plant-ot-runtime:module19}
+    build: {context: ./platform, dockerfile: ot/Dockerfile}
+    profiles: [ot]
+    networks: [ot-floor]
+    mem_limit: 512m
+    environment:
+      OT_UA_PASSWORD: ${OT_UA_PASSWORD:-plc-lab}
+      OT_PLC_MANUAL: ${OT_PLC_MANUAL:-0}
+      OT_PLC_SEED: ${OT_PLC_SEED:-19}
+    volumes:
+      - ${OT_PKI_DIR:-./.ot/pki}/server:/pki/server:ro
+      - ${OT_PKI_DIR:-./.ot/pki}/trusted:/pki/trusted:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8480/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ot-broker:
+    image: eclipse-mosquitto:2.1.2-alpine@sha256:75d6662dee52c947dc9dd9c29f1d8d7ffef78ddaf38001caa09755681e8bbc98
+    profiles: [ot]
+    networks: [ot-dmz]
+    mem_limit: 128m
+    environment:
+      OT_EDGE_PASSWORD: ${OT_EDGE_PASSWORD:-edge-lab}
+      OT_READER_PASSWORD: ${OT_READER_PASSWORD:-reader-lab}
+    command: ["/bin/sh", "/lab/start.sh"]
+    volumes:
+      - ./platform/ot/mqtt:/lab:ro
+      - ot-broker-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -E -u historian -P $$OT_READER_PASSWORD -t spBv1.0/PLT01.Pumping.StationA/+/station-edge -W 2"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ot-db:
+    image: timescale/timescaledb:2.32.2-pg17-oss@sha256:c5e08f5c8adfd90b330c5812f7dd8fdf939e2169a182faa18e42895e9c041815
+    profiles: [ot]
+    networks: [ot-it]
+    mem_limit: 768m
+    environment:
+      POSTGRES_USER: historian
+      POSTGRES_DB: historian
+      POSTGRES_PASSWORD: ${OT_DB_PASSWORD:-historian-lab}
+      TIMESCALEDB_TELEMETRY: "off"
+      NO_TS_TUNE: "true"
+    volumes: [ot-db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "historian", "-d", "historian"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # ----------------------------------------------------------------- process control (module 20)
+  control-sim:
+    image: python:3.12.13-alpine3.22@sha256:a190708a2dec1bd18b1decb539f8e8f5407abaa9bf39cacda583f7f8c11db322
+    profiles: [control]
+    network_mode: none
+    mem_limit: 128m
+    read_only: true
+    volumes: ["./platform/control:/lab:ro"]
+    command: ["python", "/lab/hydraulic_lab.py", "open-loop"]
+
   # ----------------------------------------------------------------- on-demand tools
   sim:
     build: ./platform/sim
@@ -236,3 +303,10 @@ volumes:
   pgdata:
   swdata:
   forgejo:
+  ot-broker-data:
+  ot-db-data:
+
+networks:
+  ot-floor: {internal: true}
+  ot-dmz: {internal: true}
+  ot-it: {internal: true}

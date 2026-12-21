@@ -1,0 +1,7 @@
+user edge
+topic write spBv1.0/PLT01.Pumping.StationA/NBIRTH/station-edge
+topic write spBv1.0/PLT01.Pumping.StationA/NDATA/station-edge
+topic write spBv1.0/PLT01.Pumping.StationA/NDEATH/station-edge
+
+user historian
+topic read spBv1.0/PLT01.Pumping.StationA/+/station-edge

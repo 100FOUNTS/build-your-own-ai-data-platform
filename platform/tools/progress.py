@@ -15,6 +15,7 @@ from modes import load as load_modes
 from paths import ROLES
 
 ROOT = Path(__file__).resolve().parents[2]
+CHECK_STARTS_SERVICES = {"ot-plc", "ot-broker", "ot-db"}
 PORTS = {
     "postgres": 5433,
     "valkey": 6380,
@@ -83,6 +84,8 @@ def main() -> None:
         saved = f" {module_status(module, mode)}" if learning.passed(module) else ""
         missing = []
         for service in exercise.services:
+            if service in CHECK_STARTS_SERVICES:
+                continue
             if service not in available:
                 available[service] = up(PORTS[service])
             if not available[service]:
