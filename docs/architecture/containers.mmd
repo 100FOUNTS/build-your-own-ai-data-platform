@@ -1,0 +1,20 @@
+C4Container
+Person(lead, "Depot shift lead")
+Person(steward, "Document steward")
+System_Boundary(lookup, "Depot Procedure Lookup") {
+    Container(terminal, "Terminal UI", "Local web app", "Shows current edition, source and fallback link")
+    Container(search, "Depot search service", "Full-text search", "Checks role and filters to approved editions")
+    ContainerDb(mirror, "Read-only procedure mirror", "SQLite and local files", "Serves current approved bundles")
+    Container(publisher, "Release importer", "Local batch job", "Validates metadata, stages and switches releases")
+    Container(metrics, "Operations metrics", "Local collector", "Aggregates lookup latency and volumes")
+}
+System_Ext(manuals, "Approved manual library")
+System_Ext(identity, "Depot directory")
+Rel(lead, terminal, "Searches")
+Rel(steward, publisher, "Approves editions")
+Rel(manuals, publisher, "Supplies bundles")
+Rel(publisher, mirror, "Activates a validated bundle")
+Rel(terminal, search, "Looks up procedure by words or number", "HTTPS")
+Rel(search, mirror, "Reads current edition and metadata")
+Rel(search, identity, "Checks directory when reachable")
+Rel(search, metrics, "Emits counters without query text")

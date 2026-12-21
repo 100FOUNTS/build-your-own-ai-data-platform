@@ -1,0 +1,10 @@
+C4Context
+Person(lead, "Depot shift lead", "Finds approved procedures")
+Person(steward, "Document steward", "Publishes and withdraws approved editions")
+System(lookup, "Depot Procedure Lookup", "Finds current procedures and their sources")
+System_Ext(manuals, "Approved manual library", "Holds signed editions and a release feed")
+System_Ext(identity, "Depot directory", "Issues access groups for shift terminals")
+Rel(lead, lookup, "Looks up and opens an approved edition")
+Rel(steward, lookup, "Publishes or withdraws releases")
+Rel(manuals, lookup, "Supplies approved procedure bundles")
+Rel(lookup, identity, "Checks role membership on the depot network")

@@ -1,0 +1,58 @@
+{
+  "requirements": [
+    {"id":"R1","dimension":"latency","metric":"p95 time to locate and open the correct approved procedure during staffed shifts","unit":"seconds","operator":"<=","target":30,"owner":"Porto shift lead","source":"Client brief, p95 proposed","component_ids":["terminal","search"],"test_ids":["T1"]},
+    {"id":"R2","dimension":"capacity","metric":"Concurrent terminals while meeting R1 using a recall workload","unit":"terminals","operator":">=","target":12,"owner":"Depot IT","source":"Operations workbook","component_ids":["search","metrics"],"test_ids":["T2"]},
+    {"id":"R3","dimension":"availability","metric":"Continuous WAN outage during which current approved procedures remain accessible","unit":"minutes","operator":">=","target":45,"owner":"Depot IT","source":"Operations outage report; pilot target proposed","component_ids":["mirror","terminal"],"test_ids":["T3"]},
+    {"id":"R4","dimension":"privacy","metric":"Raw shift-note records sent outside either depot","unit":"records","operator":"=","target":0,"owner":"Privacy officer","source":"Porto IT; proposed across both depots pending review","component_ids":["publisher","metrics"],"test_ids":["T4"]},
+    {"id":"R5","dimension":"access","metric":"Restricted document disclosures to out-of-role accounts during acceptance","unit":"documents","operator":"=","target":0,"owner":"Identity owner","source":"Proposed read-only pilot boundary","component_ids":["search"],"test_ids":["T5"]},
+    {"id":"R6","dimension":"budget","metric":"Recurring monthly two-site cost including named support roles","unit":"USD/month","operator":"<=","target":2000,"owner":"Finance partner","source":"Finance slide; pending reconciliation with procurement","component_ids":["search","mirror","metrics"],"test_ids":["T6"]},
+    {"id":"R7","dimension":"freshness","metric":"Delay from an approved withdrawal to removal from an online mirror","unit":"minutes","operator":"<=","target":15,"owner":"Document steward","source":"Proposed pilot gate","component_ids":["publisher","mirror"],"test_ids":["T7"]}
+  ],
+  "acceptance_tests": [
+    {"id":"T1","procedure":"Have shift leads perform 60 representative tasks with a stopwatch and an independent answer key, including both languages and revised manuals.","pass_condition":"p95 at most 30 seconds; a wrong edition is a failed task and counts against the SLA."},
+    {"id":"T2","procedure":"Run the recall lookup mix from 12 simultaneous terminal sessions and monitor end-to-end latency.","pass_condition":"12 successful concurrent sessions meet the R1 bound."},
+    {"id":"T3","procedure":"Disconnect WAN for 45 minutes during a drill and ask authorized operators to use the local library.","pass_condition":"Correct current mirrored source remains available throughout; disconnected state and bundle age are visible."},
+    {"id":"T4","procedure":"Replay a batch containing mock shift-note identifiers through intake and inspect outgoing bundle and metrics payloads.","pass_condition":"Zero raw shift-note records appear outside their site."},
+    {"id":"T5","procedure":"Use in-role, out-of-role and revoked test accounts over lookup, document links and offline pages.","pass_condition":"Zero restricted document disclosures and no CMMS write path."},
+    {"id":"T6","procedure":"Recompute the chosen design with each signed rate and measured lookup volume, including staffed support coverage.","pass_condition":"Two-site recurring cost is at most USD 2000 in the agreed planning case."},
+    {"id":"T7","procedure":"Withdraw one staging edition while the mirror is online and probe both lookup results and old direct links.","pass_condition":"The withdrawn document is unreachable within 15 minutes."}
+  ],
+  "options": [
+    {"id":"lexical","kind":"no_ai","approach":"Approved editions in a depot mirror with full-text and manual number lookup","benefit":"Offline query and explicit provenance with modest support overhead","tradeoff":"Scans need reviewed text or metadata; paraphrases and multilingual queries need aliases."},
+    {"id":"semantic","kind":"local_ai","approach":"Local multilingual embedding retrieval with quoted passages, backed by the depot mirror","benefit":"Finds relevant prose when people use different shop terms","tradeoff":"More local compute and review of access filtering and ranking, especially for scanned PDFs."},
+    {"id":"hosted","kind":"hosted_ai","approach":"Hosted retrieval with citations over approved library editions only, with a separate cached fallback","benefit":"Managed indexing and multilingual query support","tradeoff":"Usage cost and vendor terms vary. Porto raw notes and employee data stay out; it needs an approved transfer assessment."}
+  ],
+  "decision":{"option_id":"lexical","reason":"Pilot search over approved manuals with source links and an existing offline mirror. The two-site cost leaves room for support and the workflow is reversible.","tradeoff":"We pay up front for manual-number metadata and translated aliases; hard lookups may still fall back to the steward.","revisit_when":"Reassess local semantic search if both depots miss R1 after metadata repair, with enough approved examples to compare."},
+  "open_questions": [
+    {"question":"Is 12000 a two-site volume or per site?","assumption":"Budget base uses 12000 per site and tests the larger recall volume.","owner":"Regional operations","impact":"Hosting charges and peak queue size."},
+    {"question":"Does the USD 2000 ceiling include people?","assumption":"Include support and compare hiring/setup separately until Finance signs off.","owner":"Finance partner","impact":"Options may cross the cap when support is counted."},
+    {"question":"May the first release close inspection tickets?","assumption":"Read-only; do not expose records or a write credential at the terminal.","owner":"Amina and both shift leads","impact":"Different validation, accountable approver and safety review."},
+    {"question":"Which editions may cross the border or be indexed?","assumption":"Keep note data out and mirror only approved manuals with redistribution permission.","owner":"Legal and document steward","impact":"A hosted pilot may be unavailable until rights and locations are approved."},
+    {"question":"Who takes a disconnected or stale mirror out of service?","assumption":"Nominate the on-shift lead before pilot; use the signed offline binder until resolved.","owner":"Amina","impact":"Outage and withdrawal can conflict with safe access."}
+  ],
+  "data_classes":[
+    {"dataset":"Approved compressor manuals","class":"Internal licensed","location":"Approved regional share and depot mirror","retention":"Only current editions served; audit archive per verified schedule","access":"Named shift groups and publishing steward"},
+    {"dataset":"Contractor inspection PDFs","class":"Restricted commercial, may contain identifiers","location":"Depot records store; excluded from the pilot","retention":"Records manager to verify contracts and schedule","access":"Records team only"},
+    {"dataset":"Shift notes","class":"Confidential, potentially personal","location":"Originating site, excluded from search and metrics","retention":"Privacy officer to verify before any future ingestion","access":"Depot maintenance team"},
+    {"dataset":"Lookup service counters","class":"Internal aggregate","location":"Depot collector and monthly aggregate meeting pack","retention":"30-day pilot proposal","access":"Depot IT and finance reviewer"}
+  ],
+  "governance":[
+    {"framework":"EU AI Act","scope":"Porto and any future AI option; verify role, intended purpose, classification and applicable obligations","owner":"EU counsel","evidence":"Signed applicability record with intended use and supplier terms","date":"to-verify before any AI option"},
+    {"framework":"ISO/IEC 42001","scope":"Check if procurement requires an AI management system or supplier evidence","owner":"Governance lead","evidence":"Policy, roles and review cadence; no claim of certification","date":"to-verify edition and procurement milestone"},
+    {"framework":"NIST AI RMF","scope":"Voluntary structure for mapping, measuring, managing and governing any AI upgrade","owner":"Risk lead","evidence":"Risk register and monitored evaluation before AI rollout","date":"to-verify version and review date"},
+    {"framework":"GDPR","scope":"Test whether terminal identity and logs contain personal data, and whether notices, retention, transfer review or DPIA are required","owner":"Privacy officer and EU counsel","evidence":"Data flow, inventory, retention and lawful-basis review","date":"to-verify obligations and internal gate"},
+    {"framework":"Local depot law and contracts","scope":"Have Canadian and Portuguese counsel verify domestic and cross-border employment privacy, commercial terms and records rules","owner":"Legal","evidence":"Written jurisdiction and vendor review for both depots","date":"to-verify before pilot data import"}
+  ],
+  "risks":[
+    {"risk":"Superseded procedure presented as current","likelihood":"Medium","impact":"Wrong maintenance action","mitigation":"Approved release bundles, visible edition and offline binder with withdrawal escalation","owner":"Document steward","trigger":"One wrong edition in a drill suspends the pilot"},
+    {"risk":"Employee identifiers leave depot","likelihood":"Low with scope enforced","impact":"Privacy incident","mitigation":"Allow only approved manual feeds and aggregate metrics","owner":"Privacy officer","trigger":"Any personal record in outgoing payload"},
+    {"risk":"Lookups too slow during recall","likelihood":"Medium","impact":"Operators use uncontrolled copies","mitigation":"Measure search and full workflow at 12 simultaneous users","owner":"Depot IT","trigger":"p95 over 30 seconds on acceptance"},
+    {"risk":"Operating cost rises after six-depot expansion","likelihood":"Medium","impact":"Expansion cannot be supported","mitigation":"Forecast with observed costs before approving new sites","owner":"Finance partner","trigger":"Expansion estimate exceeds approved budget"}
+  ],
+  "rollout":[
+    {"stage":"Two-site shadow drill","owner":"Depot IT and shift leads","gate":"T1 through T7 with a signed sample and approved questions resolved","stop_condition":"Any restricted disclosure or wrong approved edition"},
+    {"stage":"Read-only pilot on named shifts","owner":"Amina and nominated site owners","gate":"Two weeks within R1/R3/R4/R5/R6 gates, signed feedback from both depots","stop_condition":"Wrong edition, unexplained outage, unexpected write access or missing owner"},
+    {"stage":"Expansion decision","owner":"Finance partner and Amina","gate":"Separate six-site budget and pilot evidence reviewed in committee","stop_condition":"No expansion approval if ownership, budget or service levels cannot be met"}
+  ],
+  "exit":{"trigger":"Failed gate, contract termination, or steering group cancellation","owner":"Depot IT with document steward and privacy officer","fallback":"Return terminals to the signed approved share and printed binder, rehearse with both shift leads","export":"Take portable current approved PDF bundles and a UTF-8 edition/source register, using existing rights","deletion":"Remove pilot indices, credentials and identifiable logs per approved schedule and backups plan","verification":"Open three procedures per depot from fallback, verify access audit and record deletion receipts"}
+}

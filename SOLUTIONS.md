@@ -1,4 +1,4 @@
-# Reference solutions for the industry challenges (R1–R9)
+# Reference solutions for the industry challenges (R1–R15)
 
 **Don't open them until you have finished the challenge.** Each one is *one* solution that passes `make challenge-N`, not the only one.
 
@@ -13,5 +13,12 @@
 | R7 | `genai/text2sql.py` (imports `check_input` from your module 6 `genai/guardrails.py`) |
 | R8 | `legacy/report/report.py` (fixed), `legacy/report/tests/test_regressions.py`, `docs/postmortem-report.md`, `notes/R8_agent_review.md` (part 2: a worked example whose agent diffs were written by hand to show the shape of a review; yours will differ) |
 | R9 | `docs/databricks.md` (Jobs, pipelines, managed Iceberg and Lakebase names checked in October 2026) |
+| R5 part 3 | `ml/boost_compare.py` (XGBoost + Optuna against LightGBM and a logistic baseline, paired block bootstrap), `notes/R5_boost_comparison.md` |
+| R10 | `genai/redteam/` (attack suite, Wilson intervals, static pickle scan, MCP probe), `genai/guardrails.py` (⚠️ a complete module 6 guardrails file, hardened against poisoned pages and tool descriptions: it also spoils module 6), `tests/test_r10_regressions.py`, `docs/security/threat_model.md`, `docs/security/findings.md` |
+| R11 | `gateway/` (LiteLLM config, policy hook, Compose override), `genai/chat.py`, `genai/rag.py`, `genai/evals/judge.py` (⚠️ module 6 RAG and judge pieces wired to the gateway: they also spoil module 6), `db/migrations/006_rag.sql`, `notes/R11_gateway.md`, `notes/R11_reference.md` |
+| R12 | `ml/preference/` (pair audit, DPO training, frozen evaluation and release decision), `reports/r12/`, `notes/R12_decision.md`, `notes/R12_R13_reference.md` |
+| R13 | `services/edge/capacity.py` (load generator and capacity plan), `experiments/distributed/train.py` (DDP with gloo, atomic rank-0 checkpoints, resume), `reports/r13/`, `notes/R13_capacity.md` |
+| R14 | `ml/seal_vision.py` (CNN, ONNX and INT8 export, abstention, verified release and rollback), `notes/R14_edge_vision.md` |
+| R15 | `docs/architecture/` (design.json, C4 context and container diagrams, `costs.py` with its inputs, presentation script) |
 
 The module solutions are not published: the modules are the exercise.

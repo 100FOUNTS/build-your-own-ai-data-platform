@@ -1,0 +1,14 @@
+{
+  "seen": 23,
+  "duplicates": 1,
+  "conflicts": 1,
+  "identical": 1,
+  "chosen_longer": 13,
+  "chosen_shorter": 5,
+  "equal_length": 1,
+  "token_lengths": {
+    "chosen_longer": 16,
+    "chosen_shorter": 3,
+    "equal_length": 0
+  }
+}

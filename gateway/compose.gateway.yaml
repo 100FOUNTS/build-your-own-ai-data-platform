@@ -1,0 +1,7 @@
+services:
+  llm-proxy:
+    entrypoint: ["python", "/app/r11/start.py"]
+    environment:
+      # Provider exception strings can contain messages. Keep the gateway's own access
+      # log and structured spend records, with no raw provider diagnostics.
+      LITELLM_LOG: CRITICAL

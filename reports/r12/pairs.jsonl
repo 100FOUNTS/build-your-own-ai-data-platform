@@ -1,0 +1,19 @@
+{"prompt": "Bay fan still rattles after the belt swap. No inspection under the guard yet.", "chosen": "Fan still rattles after belt swap. Source unconfirmed.", "rejected": "The new belt is defective and caused the rattle."}
+{"prompt": "Bin sensor gave one low alarm. Visual level above the fill line.", "chosen": "Low alarm despite level above fill line. Cause unknown.", "rejected": "Bin ran empty."}
+{"prompt": "Box counter gained three with line stopped. Contractor was testing nearby.", "chosen": "Counter gained three with line stopped. Cause unverified.", "rejected": "The contractor's test caused the box counter to advance by three."}
+{"prompt": "Cart 8 left brake slow to release once, then released normally on repeat.", "chosen": "One slow brake release on Cart 8, normal on repeat.", "rejected": "Cart 8 brakes failed."}
+{"prompt": "Console clock five minutes behind wall clock. Which clock drifted is unknown.", "chosen": "Console and wall clock differ by five minutes. Reference unknown.", "rejected": "Console clock drifted."}
+{"prompt": "Door buzzer quiet once. Three later tests were audible.", "chosen": "One quiet buzzer test. Three later tests were audible.", "rejected": "Buzzer failed permanently."}
+{"prompt": "Dry mark under tank sight glass could be old. No fresh drops this round.", "chosen": "Old-looking mark under sight glass. No fresh drops seen.", "rejected": "Confirmed active leak at the sight glass."}
+{"prompt": "Dust on camera window. One image blurry before wipe and sharp after.", "chosen": "Image sharp after wiping dust from the window.", "rejected": "Camera lens hardware failed."}
+{"prompt": "Gate position read closed. At the gate, the indicator arm was halfway over.", "chosen": "Closed reading disagreed with the local indicator arm.", "rejected": "Gate was confirmed fully closed."}
+{"prompt": "Hopper cover warm on touch. No probe used. Oven next to it just shut down.", "chosen": "Hopper cover felt warm. No measured temperature.", "rejected": "Hopper cover reached 70 degrees because of the oven."}
+{"prompt": "Jig label faded. Serial read 318 or 319; check photo later.", "chosen": "Jig serial could be 318 or 319.", "rejected": "Jig serial was 318."}
+{"prompt": "Mixer tachometer fell to zero though shaft still turned. Spare display on order.", "chosen": "Tachometer read zero while shaft turned. Spare display on order.", "rejected": "Mixer shaft stopped."}
+{"prompt": "Outlet pressure reported low by radio. No gauge value in the log.", "chosen": "Low pressure reported. No logged reading.", "rejected": "Pressure fell to 1 bar."}
+{"prompt": "Packing desk scanner saw barcode twice. Same tag on two boxes uncertain.", "chosen": "Duplicate barcode read. Whether two boxes shared a tag is unclear.", "rejected": "Two boxes had identical labels."}
+{"prompt": "Sample rack had an empty slot on arrival. Pickup list not available.", "chosen": "One empty slot in sample rack on arrival. Pickup list unavailable.", "rejected": "A sample from the rack was lost during pickup."}
+{"prompt": "Transfer pump flow normal at 06:10. Display went blank at 06:15. Local gauge still readable.", "chosen": "Display went blank at 06:15. Flow was normal five minutes earlier.", "rejected": "The pump stopped moving material at 06:15."}
+{"prompt": "Two strips had a faint edge crease. No measurements taken.", "chosen": "Faint edge crease on two strips, without measurements.", "rejected": "The forming rollers were set 2 mm too close."}
+{"prompt": "Water meter high for one minute during the wash. Back to usual by 14:00.", "chosen": "Brief high meter reading during wash.", "rejected": "A new leak caused high water use."}
+{"prompt": "White paint chip under conveyor. No matching bare spot found.", "chosen": "Paint chip below conveyor. Origin unknown.", "rejected": "Paint fell from the conveyor housing."}

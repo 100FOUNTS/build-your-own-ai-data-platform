@@ -1,0 +1,27 @@
+{
+  "base": {
+    "regression_accuracy": 0.375,
+    "preference_accuracy": 0.8333333333333334,
+    "reward_margin": 0.004492807388305664,
+    "pair_kl": 2.2047716931176272e-06
+  },
+  "sft": {
+    "regression_accuracy": 0.5,
+    "preference_accuracy": 0.8333333333333334,
+    "reward_margin": 0.0,
+    "pair_kl": 0.0
+  },
+  "dpo": {
+    "regression_accuracy": 0.5,
+    "preference_accuracy": 0.8333333333333334,
+    "reward_margin": 0.24576460520426432,
+    "pair_kl": 0.00046596344678826476
+  },
+  "gain": 0.0,
+  "gain_ci95": [
+    0.0,
+    0.0
+  ],
+  "regression_delta": 0.0,
+  "decision": "do-not-ship"
+}

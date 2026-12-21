@@ -1,0 +1,15 @@
+{
+  "scenarios": {
+    "low": {"sites": 2, "lookups_per_month": 12000},
+    "base": {"sites": 2, "lookups_per_month": 24000},
+    "high": {"sites": 6, "lookups_per_month": 96000}
+  },
+  "options": {
+    "lexical": {"fixed_monthly_usd": 600, "per_site_monthly_usd": 190, "per_lookup_usd": 0.001,
+                "setup_usd": 8400, "basis": "USD planning estimates: 10 central support hours at 60/hour, depot hosting and 2 local support hours monthly, backup and storage amortized per lookup; onboarding 120 hours at 70/hour."},
+    "semantic": {"fixed_monthly_usd": 800, "per_site_monthly_usd": 550, "per_lookup_usd": 0.003,
+                 "setup_usd": 14700, "basis": "Planning estimates for central evaluation support, CPU capacity and 5 depot support hours monthly; includes indexing, backups and 210 onboarding hours at 70/hour."},
+    "hosted": {"fixed_monthly_usd": 760, "per_site_monthly_usd": 220, "per_lookup_usd": 0.036,
+               "setup_usd": 11900, "basis": "Planning estimates for central and site support, cached fallback and oversight; 0.036 per lookup assumes 3 calls at 0.012 each; onboarding 170 hours at 70/hour."}
+  }
+}
