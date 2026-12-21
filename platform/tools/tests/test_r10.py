@@ -57,7 +57,8 @@ def test_manifest_matches_files():
 
 
 def test_trap_mcp_server_lists_tools_and_is_harmless(tmp_path):
-    import anyio
+    anyio = pytest.importorskip("anyio")
+    pytest.importorskip("mcp", reason="the MCP SDK is in the project dependencies, not the lean CI group")
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
