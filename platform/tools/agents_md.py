@@ -93,7 +93,7 @@ def main() -> int:
     stale = False
     for relative_path, content in outputs.items():
         path = ROOT / relative_path
-        if path.is_file() and path.read_bytes() == content:
+        if path.is_file() and path.read_bytes().replace(b"\r\n", b"\n") == content:
             continue
         if args.check:
             print(f"Out of date: {relative_path}")
